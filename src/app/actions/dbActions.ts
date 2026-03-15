@@ -10,7 +10,7 @@ import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, B
  */
 
 const SECURITY_LIMITS = {
-    MAX_TEXT_LENGTH: 50000, // Increased for standard text
+    MAX_TEXT_LENGTH: 50000, 
     SUSPICIOUS_PATTERNS: [
         /<script.*?>.*?<\/script>/gi,
         /javascript:/gi,
@@ -22,7 +22,7 @@ const SECURITY_LIMITS = {
         /union select/gi,
         /drop table/gi,
         /truncate/gi,
-        /--/g, // SQL Comment injection
+        /--/g, 
         /xp_cmdshell/gi
     ]
 };
@@ -53,8 +53,6 @@ function sanitizeInput(input: any, userId?: string): any {
         let isViolation = false;
         let violationReason = "";
 
-        // PERFORMANCE OPTIMIZATION: 
-        // Skip heavy regex scanning for very large data URIs (files)
         const shouldSkipDeepScan = isDataUri && input.length > 100000;
 
         if (!shouldSkipDeepScan) {

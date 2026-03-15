@@ -1,11 +1,12 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ScannerComponent } from '@/components/teacher/ScannerComponent';
-import { User, CampusLog } from '@/utils/storage';
+import { User } from '@/utils/storage';
 import { getUsersAction, addCampusLogAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, ShieldCheck, User as UserIcon, Mail, QrCode, Barcode, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
+import { Loader2, ShieldCheck, User as UserIcon, Mail, Barcode, ArrowLeft } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,6 @@ interface CampusScannerProps {
 }
 
 export default function CampusScanner({ onBack }: CampusScannerProps) {
-  const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [scanMode, setScanMode] = useState<'entry' | 'exit'>('entry');
   const [verifiedUser, setVerifiedUser] = useState<User | null>(null);
@@ -119,7 +119,7 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
           </div>
         ) : (
           <div className="w-full max-w-md">
-            <ScannerComponent onScan={handleScan} mode="in" />
+            <ScannerComponent onScan={handleScan} mode={scanMode} />
           </div>
         )}
       </div>
@@ -133,7 +133,6 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
           
           {verifiedUser && (
             <div className="flex flex-col h-full max-h-[90vh] overflow-y-auto no-scrollbar">
-              {/* Pic 1 Style Header */}
               <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
                 <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden border-2 border-white/20 shrink-0 shadow-xl">
                   {verifiedUser.profilePic ? (
@@ -152,7 +151,6 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
                 </div>
               </div>
 
-              {/* Tokens */}
               <div className="p-8 grid grid-cols-2 gap-6 bg-slate-50/50">
                 <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl transition-transform hover:scale-[1.02]">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D1432A]/40 mb-6">QUICK ID SCAN</p>
@@ -167,7 +165,6 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
                 </div>
               </div>
 
-              {/* Status */}
               <div className="px-8 grid grid-cols-2 gap-4 py-6">
                 <div className="p-5 rounded-2xl border border-primary/5 flex items-center gap-4 bg-white shadow-sm">
                   <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
@@ -189,7 +186,6 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
                 </div>
               </div>
 
-              {/* Emergency Section */}
               <div className="px-8 pb-10 space-y-4">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Emergency Contact</h4>
                 <div className="p-8 rounded-[2rem] border border-primary/5 bg-slate-50/50 space-y-4 shadow-inner text-left">

@@ -1,9 +1,10 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
 import { CampusLog } from '@/utils/storage';
 import { getCampusLogsAction } from '@/app/actions/dbActions';
-import { Loader2, History, LogIn, LogOut, Search, Calendar, Download, ArrowLeft } from 'lucide-react';
+import { Loader2, History, LogIn, LogOut, Search, Calendar, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
