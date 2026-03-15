@@ -65,8 +65,8 @@ export default function GuardDashboard() {
   const renderContent = () => {
     switch (currentView) {
       case 'home': return renderHome();
-      case 'scanner': return <CampusScanner />;
-      case 'logs': return <CampusLogs />;
+      case 'scanner': return <CampusScanner onBack={() => setCurrentView('home')} />;
+      case 'logs': return <CampusLogs onBack={() => setCurrentView('home')} />;
       case 'profile': return <ProfileView onBack={() => setCurrentView('home')} />;
       default: return renderHome();
     }

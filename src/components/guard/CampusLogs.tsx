@@ -4,13 +4,18 @@
 import React, { useState, useEffect } from 'react';
 import { CampusLog } from '@/utils/storage';
 import { getCampusLogsAction } from '@/app/actions/dbActions';
-import { Loader2, History, LogIn, LogOut, Search, Calendar, Download } from 'lucide-react';
+import { Loader2, History, LogIn, LogOut, Search, Calendar, Download, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
-export default function CampusLogs() {
+interface CampusLogsProps {
+  onBack?: () => void;
+}
+
+export default function CampusLogs({ onBack }: CampusLogsProps) {
   const [logs, setLogs] = useState<CampusLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -42,9 +47,20 @@ export default function CampusLogs() {
   return (
     <div className="space-y-10 animate-in fade-in duration-500 pb-24">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div>
-          <h2 className="text-3xl font-black text-primary tracking-tighter uppercase leading-none">Activity Registry</h2>
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">Campus Entry & Exit Logs</p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button 
+              variant="ghost" 
+              onClick={onBack} 
+              className="h-12 w-12 rounded-full p-0 flex items-center justify-center hover:bg-primary/5 transition-all active:scale-90 shrink-0"
+            >
+              <ArrowLeft className="h-6 w-6 text-primary" />
+            </Button>
+          )}
+          <div>
+            <h2 className="text-3xl font-black text-primary tracking-tighter uppercase leading-none">Activity Registry</h2>
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">Campus Entry & Exit Logs</p>
+          </div>
         </div>
         
         <div className="relative group w-full md:w-96">

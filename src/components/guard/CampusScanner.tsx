@@ -6,10 +6,11 @@ import { ScannerComponent } from '@/components/teacher/ScannerComponent';
 import { User, CampusLog } from '@/utils/storage';
 import { getUsersAction, addCampusLogAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, ShieldCheck, User as UserIcon, Mail, QrCode, Barcode, CheckCircle2, XCircle } from 'lucide-react';
+import { Loader2, ShieldCheck, User as UserIcon, Mail, QrCode, Barcode, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 // Standard Functional Barcode Component
 const VisualBarcode = ({ value }: { value: string }) => {
@@ -26,7 +27,11 @@ const VisualBarcode = ({ value }: { value: string }) => {
   return <svg width={value.length * 10} height="48" viewBox={`0 0 ${value.length * 10} 48`} className="mx-auto">{bars}</svg>;
 };
 
-export default function CampusScanner() {
+interface CampusScannerProps {
+  onBack?: () => void;
+}
+
+export default function CampusScanner({ onBack }: CampusScannerProps) {
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [scanMode, setScanMode] = useState<'entry' | 'exit'>('entry');
@@ -68,8 +73,17 @@ export default function CampusScanner() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10">
-      <div className="text-center">
+    <div className="max-w-4xl mx-auto space-y-10 animate-in fade-in duration-500">
+      <div className="flex flex-col items-center text-center relative">
+        {onBack && (
+          <Button 
+            variant="ghost" 
+            onClick={onBack} 
+            className="absolute left-0 top-0 h-12 w-12 rounded-full p-0 flex items-center justify-center hover:bg-primary/5 transition-all active:scale-90"
+          >
+            <ArrowLeft className="h-6 w-6 text-primary" />
+          </Button>
+        )}
         <h2 className="text-4xl font-black text-primary tracking-tighter uppercase leading-none">Security Portal</h2>
         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-2">Campus Access Control v1.0</p>
       </div>
@@ -138,11 +152,11 @@ export default function CampusScanner() {
 
               {/* Tokens */}
               <div className="p-8 grid grid-cols-2 gap-6 bg-slate-50/50">
-                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl">
+                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl transition-transform hover:scale-[1.02]">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D1432A]/40 mb-6">QUICK ID SCAN</p>
                   <QRCode value={verifiedUser.id} size={120} includeMargin />
                 </div>
-                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl">
+                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl transition-transform hover:scale-[1.02]">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D1432A]/40 mb-6">ASSET BARCODE</p>
                   <div className="flex items-center justify-center h-16 w-full">
                     <VisualBarcode value={verifiedUser.id} />
