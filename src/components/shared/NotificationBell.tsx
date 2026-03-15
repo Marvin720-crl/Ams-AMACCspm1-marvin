@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -23,12 +22,17 @@ interface NotificationItem {
   timestamp: string;
 }
 
-export default function NotificationBell() {
+interface NotificationBellProps {
+  onNavigate: (view: string) => void;
+}
+
+export default function NotificationBell({ onNavigate }: NotificationBellProps) {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [hasOpened, setHasOpened] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   const fetchNotifications = useCallback(async () => {
     if (!user) return;
@@ -40,13 +44,12 @@ export default function NotificationBell() {
         const [cws, subs] = await Promise.all([getClassworksAction(), getSubmissionsAction()]);
         const mySubs = subs.filter(s => s.studentId === user.id);
         
-        // New classwork notification
         cws.filter(cw => cw.status === 'published').forEach(cw => {
           const hasSubmitted = mySubs.some(s => s.classworkId === cw.id);
           if (!hasSubmitted) {
             items.push({
               id: `cw-${cw.id}`,
-              title: "New Activity Assigned",
+              title: "NEW ACTIVITY ASSIGNED",
               description: `You have a pending task: ${cw.title}`,
               type: 'classwork',
               timestamp: cw.createdAt
@@ -54,11 +57,10 @@ export default function NotificationBell() {
           }
         });
 
-        // Graded notification
         mySubs.filter(s => s.status === 'graded').forEach(s => {
           items.push({
             id: `grade-${s.id}`,
-            title: "Grade Released",
+            title: "GRADE RELEASED",
             description: "Your assignment has been checked and graded.",
             type: 'grade',
             timestamp: s.submittedAt
@@ -73,7 +75,7 @@ export default function NotificationBell() {
         subs.filter(s => mySubjectIds.includes(s.classworkId.split('-')[1] || '') && s.status === 'submitted').forEach(s => {
           items.push({
             id: `sub-${s.id}`,
-            title: "New Submission",
+            title: "NEW SUBMISSION",
             description: "A student has submitted their work for checking.",
             type: 'classwork',
             timestamp: s.submittedAt
@@ -87,7 +89,7 @@ export default function NotificationBell() {
         users.filter(u => u.isApproved === false).forEach(u => {
           items.push({
             id: `reg-${u.id}`,
-            title: "Pending Registration",
+            title: "PENDING REGISTRATION",
             description: `${u.name} is waiting for account approval.`,
             type: 'approval',
             timestamp: new Date().toISOString()
@@ -97,7 +99,7 @@ export default function NotificationBell() {
         termEnr.filter(te => te.status === 'pending').forEach(te => {
           items.push({
             id: `te-${te.id}`,
-            title: "Enrollment Request",
+            title: "ENROLLMENT REQUEST",
             description: "A student is requesting to join an academic term.",
             type: 'enrollment',
             timestamp: te.enrolledAt
@@ -110,7 +112,7 @@ export default function NotificationBell() {
         reqs.filter(r => r.status === 'pending').forEach(r => {
           items.push({
             id: `lib-${r.id}`,
-            title: "Book Request",
+            title: "BOOK REQUEST",
             description: `${r.studentName} wants to borrow ${r.bookTitle}.`,
             type: 'library',
             timestamp: r.requestedAt
@@ -120,7 +122,6 @@ export default function NotificationBell() {
 
       setNotifications(items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
       
-      // Handle badge persistence logic
       const lastSeenId = localStorage.getItem(`notif_seen_${user.id}`);
       if (items.length > 0 && items[0].id !== lastSeenId && !hasOpened) {
         setUnreadCount(items.length);
@@ -137,7 +138,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000); // Check every minute
+    const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -146,6 +147,26 @@ export default function NotificationBell() {
     setUnreadCount(0);
     if (notifications.length > 0) {
       localStorage.setItem(`notif_seen_${user?.id}`, notifications[0].id);
+    }
+  };
+
+  const handleItemClick = (type: string) => {
+    let targetView = '';
+    if (user?.role === 'student') {
+      if (type === 'classwork') targetView = 'classwork';
+      if (type === 'grade') targetView = 'view-card';
+    } else if (user?.role === 'teacher') {
+      if (type === 'classwork') targetView = 'classwork';
+    } else if (user?.role === 'admin') {
+      if (type === 'approval') targetView = 'users';
+      if (type === 'enrollment') targetView = 'terms';
+    } else if (user?.role === 'library_admin') {
+      if (type === 'library') targetView = 'borrow-requests';
+    }
+
+    if (targetView) {
+      onNavigate(targetView);
+      setIsOpen(false);
     }
   };
 
@@ -161,7 +182,7 @@ export default function NotificationBell() {
   };
 
   return (
-    <Popover onOpenChange={(open) => open && handleOpen()}>
+    <Popover open={isOpen} onOpenChange={(val) => { setIsOpen(val); if(val) handleOpen(); }}>
       <PopoverTrigger asChild>
         <button className="relative p-3 hover:bg-white/10 rounded-full transition-all group active:scale-95">
           <Bell className={cn("h-7 w-7 text-white/70 group-hover:text-white transition-colors", unreadCount > 0 && "animate-bounce")} />
@@ -196,7 +217,11 @@ export default function NotificationBell() {
           ) : (
             <div className="divide-y divide-primary/5">
               {notifications.map((n) => (
-                <div key={n.id} className="p-5 hover:bg-primary/[0.02] transition-colors cursor-default group">
+                <div 
+                  key={n.id} 
+                  onClick={() => handleItemClick(n.type)}
+                  className="p-5 hover:bg-primary/[0.02] transition-colors cursor-pointer group"
+                >
                   <div className="flex gap-4">
                     <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
                       {getIcon(n.type)}
@@ -216,7 +241,7 @@ export default function NotificationBell() {
         </div>
         
         <div className="bg-muted/30 p-4 text-center">
-          <button onClick={handleOpen} className="text-[9px] font-black uppercase tracking-[0.2em] text-primary hover:underline">
+          <button onClick={() => setIsOpen(false)} className="text-[9px] font-black uppercase tracking-[0.2em] text-primary hover:underline">
             Acknowledge All Updates
           </button>
         </div>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -121,7 +120,7 @@ export default function Layout({ children, currentView, onNavigate }: LayoutProp
         </div>
         
         <div className="flex items-center gap-2 md:gap-4">
-          <NotificationBell />
+          <NotificationBell onNavigate={onNavigate} />
           <button 
             onClick={() => setGuideOpen(true)}
             className="hidden md:flex h-12 px-6 items-center gap-2 bg-accent text-white hover:bg-accent/90 rounded-full transition-all border border-accent/10 shadow-lg"
