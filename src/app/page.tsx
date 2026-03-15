@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -6,6 +7,7 @@ import TeacherDashboard from '@/components/teacher/TeacherDashboard';
 import StudentDashboard from '@/components/student/StudentDashboard';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 import LibraryDashboard from '@/components/library/LibraryDashboard';
+import GuardDashboard from '@/components/guard/GuardDashboard';
 import { Toaster } from 'sonner';
 
 const AppContent = () => {
@@ -45,6 +47,8 @@ const AppContent = () => {
       return <StudentDashboard />;
     case 'library_admin':
       return <LibraryDashboard />;
+    case 'guard':
+      return <GuardDashboard />;
     default:
       return <LoginPage />;
   }

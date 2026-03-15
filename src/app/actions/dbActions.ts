@@ -2,7 +2,7 @@
 'use server'
 
 import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFile, saveChatFile } from '@/lib/db';
-import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material } from '@/utils/storage';
+import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog } from '@/utils/storage';
 
 /**
  * IRON WALL SECURITY PROTOCOL v2.0
@@ -780,6 +780,23 @@ export async function updateTermEnrollmentAction(id: string, status: 'approved' 
         enrollments[index].status = status;
         await writeDb('termenrollments', enrollments);
     }
+}
+
+// CAMPUS LOGS (GUARD)
+export async function getCampusLogsAction(): Promise<CampusLog[]> {
+    return await readDb('campuslogs');
+}
+
+export async function addCampusLogAction(log: Omit<CampusLog, 'id' | 'timestamp'>) {
+    const logs = await getCampusLogsAction();
+    const newLog = {
+        ...sanitizeInput(log),
+        id: `CLOG-${Date.now()}`,
+        timestamp: new Date().toISOString()
+    };
+    logs.unshift(newLog); // Newest first
+    await writeDb('campuslogs', logs);
+    return newLog;
 }
 
 // CHAT ACTIONS

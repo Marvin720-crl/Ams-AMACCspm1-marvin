@@ -1,6 +1,6 @@
 
 // Storage utilities for managing user data, subjects, and enrollments
-export type UserRole = 'admin' | 'teacher' | 'student' | 'library_admin';
+export type UserRole = 'admin' | 'teacher' | 'student' | 'library_admin' | 'guard';
 export type Department = 'college' | 'shs';
 
 export interface ThemeConfig {
@@ -298,4 +298,14 @@ export interface ChatMessage {
   fileUrl?: string | null;
   fileName?: string;
   fileType?: string;
+}
+
+export interface CampusLog {
+  id: string;
+  userId: string;
+  userName: string;
+  role: string;
+  type: 'entry' | 'exit';
+  timestamp: string;
+  location: string; // e.g. "Main Gate"
 }
