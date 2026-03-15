@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -11,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { addClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Calendar as CalendarIcon, Clock, Plus, Trash2, HelpCircle, ListTodo } from 'lucide-react';
+import { Loader2, Plus, Trash2, ListTodo, CheckCircle2, AlertCircle } from 'lucide-react';
 import { QuizQuestion } from '@/utils/storage';
 
 interface CreateClassworkDialogProps {
@@ -26,8 +25,8 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
   const [description, setDescription] = useState('');
   const [dueDateDate, setDueDateDate] = useState('');
   const [dueDateTime, setDueDateTime] = useState('23:59');
-  const [submissionType, setSubmissionType] = useState<'file' | 'quiz'>('file');
-  const [type, setType] = useState<'quiz' | 'activity' | 'performance' | 'final_output'>('activity');
+  const [submissionType, setSubmissionType] = useState<'file' | 'quiz'>('quiz');
+  const [type, setType] = useState<'quiz' | 'activity' | 'performance' | 'final_output'>('quiz');
   const [totalPoints, setTotalPoints] = useState('100');
   
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -64,12 +63,12 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
     e.preventDefault();
     if (!user) return;
     if (!title || !dueDateDate || !dueDateTime) {
-      toast.error("Please fill in Title, Date, and Time.");
+      toast.error("Pakilagay ang Title at Deadline.");
       return;
     }
 
     if (submissionType === 'quiz' && questions.length === 0) {
-      toast.error("Please add at least one question for the quiz.");
+      toast.error("Magdagdag ng kahit isang question para sa quiz.");
       return;
     }
 
@@ -105,9 +104,9 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
         totalPoints: calculatedTotalPoints,
         status: 'published',
         attachmentFiles,
-      });
+      } as any);
 
-      toast.success("Assessment published successfully!");
+      toast.success("Assessment deployed successfully!");
       onCreated();
     } catch (err) {
       console.error(err);
@@ -132,7 +131,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
         </div>
 
         <div className="flex-1 overflow-y-auto no-scrollbar p-10 space-y-10 bg-white">
-          {/* General Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">ASSESSMENT TITLE *</Label>
@@ -156,7 +154,7 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
 
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">INSTRUCTIONS (OPTIONAL)</Label>
-            <Textarea value={description} onChange={e => setDescription(e.target.value)} className="rounded-2xl p-6 border-primary/10 min-h-[100px] bg-white" placeholder="Provide guidelines for the students..." />
+            <Textarea value={description} onChange={e => setDescription(e.target.value)} className="rounded-2xl p-6 border-primary/10 min-h-[100px]" placeholder="Provide guidelines for the students..." />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -175,25 +173,14 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
-                  <SelectItem value="file" className="font-bold">FILE UPLOAD / PIC</SelectItem>
                   <SelectItem value="quiz" className="font-bold">NATIVE QUIZ (IN-APP)</SelectItem>
+                  <SelectItem value="file" className="font-bold">FILE UPLOAD / PIC</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          {submissionType === 'file' ? (
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">MAXIMUM POINTS</Label>
-                <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10 w-full md:w-48" />
-              </div>
-              <div className="p-10 border-4 border-dashed rounded-[2.5rem] border-primary/5 bg-primary/[0.02] text-center">
-                <Label className="font-black uppercase text-xs tracking-widest text-primary mb-4 block">ATTACH REFERENCE FILES (OPTIONAL)</Label>
-                <Input type="file" multiple onChange={handleFileChange} className="h-auto py-2 bg-white rounded-xl shadow-sm" />
-              </div>
-            </div>
-          ) : (
+          {submissionType === 'quiz' ? (
             <div className="space-y-10">
               <div className="flex items-center justify-between border-b border-primary/5 pb-4">
                 <div>
@@ -201,9 +188,9 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">BUILD YOUR QUESTIONS BELOW</p>
                 </div>
                 <div className="bg-primary/5 px-6 py-3 rounded-2xl">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">TOTAL POINTS</p>
+                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">RUNNING TOTAL</p>
                   <p className="text-2xl font-black text-primary leading-none mt-1">
-                    {questions.reduce((sum, q) => sum + Number(q.points), 0)}
+                    {questions.reduce((sum, q) => sum + Number(q.points), 0)} PTS
                   </p>
                 </div>
               </div>
@@ -265,7 +252,7 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
                         </div>
                         {q.correctAnswer && (
                           <p className="text-[9px] font-black text-green-600 uppercase tracking-widest mt-2 flex items-center gap-2">
-                            <CheckCircle2 size={12} /> SYSTEM KEY: {q.correctAnswer}
+                            <CheckCircle2 size={12} /> CORRECT ANSWER SET: {q.correctAnswer}
                           </p>
                         )}
                       </div>
@@ -274,8 +261,19 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
                 ))}
 
                 <Button type="button" onClick={handleAddQuestion} variant="outline" className="w-full h-20 rounded-[2.5rem] border-4 border-dashed border-primary/10 hover:bg-primary/5 hover:border-primary/30 transition-all font-black uppercase text-xs tracking-widest gap-3">
-                  <Plus className="h-6 w-6" /> ADD QUESTION COMPONENT
+                  <Plus className="h-6 w-6" /> ADD QUESTION
                 </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">MAXIMUM POINTS</Label>
+                <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10 w-full md:w-48" />
+              </div>
+              <div className="p-10 border-4 border-dashed rounded-[2.5rem] border-primary/5 bg-primary/[0.02] text-center">
+                <Label className="font-black uppercase text-xs tracking-widest text-primary mb-4 block">ATTACH REFERENCE FILES (OPTIONAL)</Label>
+                <Input type="file" multiple onChange={handleFileChange} className="h-auto py-2 bg-white rounded-xl shadow-sm" />
               </div>
             </div>
           )}
@@ -292,24 +290,5 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function CheckCircle2({ size, className }: { size?: number, className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width={size || 24} 
-      height={size || 24} 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="3" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
-    </svg>
   );
 }

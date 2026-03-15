@@ -1,11 +1,10 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
 import { Classwork, Submission, User, Enrollment, QuizAnswer } from '@/utils/storage';
 import { getSubmissionsAction, getUsersAction, getEnrollmentsAction, updateSubmissionAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, User as UserIcon, Download, Send, CheckCircle2, AlertCircle, FileText, ListTodo, Edit3 } from 'lucide-react';
+import { ArrowLeft, Loader2, User as UserIcon, Download, Send, CheckCircle2, FileText, ListTodo, Edit3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -27,10 +26,9 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
   const [studentsWithSubmissions, setStudentsWithSubmissions] = useState<StudentWithSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Grading states
   const [grades, setGrades] = useState<Record<string, string>>({});
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
-  const [questionScores, setQuestionScores] = useState<Record<string, Record<string, string>>>({}); // submissionId -> questionId -> score
+  const [questionScores, setQuestionScores] = useState<Record<string, Record<string, string>>>({}); 
 
   useEffect(() => {
     loadSubmissions();
@@ -87,7 +85,6 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
       const currentSubScores = { ...(prev[subId] || {}) };
       currentSubScores[qId] = val;
       
-      // Calculate new total automatically
       const total = Object.values(currentSubScores).reduce((sum, s) => sum + (parseFloat(s) || 0), 0);
       setGrades(g => ({ ...g, [subId]: total.toString() }));
       
@@ -101,12 +98,11 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
     const qScores = questionScores[submissionId] || {};
     
     if(!grade) {
-        toast.warning("Please enter a final grade.");
+        toast.warning("Maglagay ng score para ma-finalize.");
         return;
     }
 
     try {
-        // Map scores back to answers array
         const submission = studentsWithSubmissions.find(s => s.submission?.id === submissionId)?.submission;
         const updatedQuizAnswers = submission?.quizAnswers?.map(ans => ({
           ...ans,
@@ -119,10 +115,10 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
             quizAnswers: updatedQuizAnswers,
             status: 'graded'
         });
-        toast.success("Evaluation finalized and transmitted to student.");
+        toast.success("Grade saved and finalized!");
         loadSubmissions();
     } catch (e) {
-        toast.error("Grading synchronization failed.");
+        toast.error("Failed to save grade.");
     }
   };
 
@@ -139,7 +135,7 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
           <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">Instructional Evaluation Console</p>
         </div>
         <div className="bg-primary/5 px-8 py-4 rounded-[2rem] border-2 border-primary/10">
-          <p className="text-[10px] font-black text-primary uppercase tracking-widest">COMPUTED MAX POINTS</p>
+          <p className="text-[10px] font-black text-primary uppercase tracking-widest">MAX POINTS</p>
           <p className="text-3xl font-black text-primary leading-none mt-1">{classwork.totalPoints} PTS</p>
         </div>
       </div>
@@ -151,7 +147,6 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
           
           return (
             <div key={student.id} className="bg-white rounded-[3rem] border border-primary/5 shadow-xl overflow-hidden group transition-all hover:shadow-2xl">
-              {/* Submission Header */}
               <div className="p-8 md:p-10 bg-primary/5 border-b border-primary/5 flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
                   <div className="h-20 w-20 rounded-[1.5rem] bg-white border-4 border-primary/10 flex items-center justify-center overflow-hidden shadow-lg rotate-2 group-hover:rotate-0 transition-transform">
@@ -172,28 +167,26 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                       "px-6 py-2 rounded-full font-black text-[10px] uppercase tracking-widest border-none shadow-lg",
                       isGraded ? "bg-green-500 text-white" : "bg-amber-500 text-white animate-pulse"
                     )}>
-                      {isGraded ? "GRADE FINALIZED" : "PENDING REVIEW"}
+                      {isGraded ? "FINALIZED" : "PENDING REVIEW"}
                     </Badge>
                   ) : (
-                    <Badge variant="ghost" className="text-muted-foreground font-black text-[10px] uppercase tracking-widest opacity-40">NO SUBMISSION DETECTED</Badge>
+                    <Badge variant="ghost" className="text-muted-foreground font-black text-[10px] uppercase tracking-widest opacity-40">NO SUBMISSION</Badge>
                   )}
                 </div>
               </div>
 
               {submission && (
                 <div className="p-10 space-y-12">
-                  {/* Submission Context */}
                   <div className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest">
                     <CheckCircle2 size={12} className="text-primary" />
-                    TRANSMITTED: {format(new Date(submission.submittedAt), "MMMM do, yyyy • h:mm a")}
+                    SUBMITTED: {format(new Date(submission.submittedAt), "MMMM do, yyyy • h:mm a")}
                   </div>
 
-                  {/* NATIVE QUIZ ANSWERS */}
                   {classwork.submissionType === 'quiz' && submission.quizAnswers && (
                     <div className="space-y-8">
                       <div className="flex items-center gap-3 px-2">
                         <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><ListTodo size={16} /></div>
-                        <h4 className="font-black text-xs uppercase tracking-widest text-primary">NATIVE QUIZ EVALUATION</h4>
+                        <h4 className="font-black text-xs uppercase tracking-widest text-primary">NATIVE QUIZ RESPONSE</h4>
                       </div>
 
                       <div className="space-y-6">
@@ -206,12 +199,12 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                             <div key={q.id} className="p-8 bg-muted/10 rounded-[2.5rem] border-2 border-primary/5 space-y-6">
                               <div className="flex justify-between items-start">
                                 <div>
-                                  <p className="text-[9px] font-black uppercase text-primary/40 tracking-widest mb-1">Question Component #{idx + 1}</p>
+                                  <p className="text-[9px] font-black uppercase text-primary/40 tracking-widest mb-1">Question #{idx + 1}</p>
                                   <h5 className="font-black text-lg uppercase tracking-tight text-foreground">{q.text}</h5>
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <div className="text-right">
-                                    <Label className="text-[9px] font-black uppercase text-primary/40 block mb-1">ALLOCATED</Label>
+                                    <Label className="text-[9px] font-black uppercase text-primary/40 block mb-1">SCORE</Label>
                                     <Input 
                                       type="number" 
                                       value={questionScores[subId]?.[q.id] || '0'} 
@@ -226,24 +219,24 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
 
                               <div className="bg-white p-6 rounded-2xl shadow-inner space-y-4">
                                 <div>
-                                  <p className="text-[9px] font-black uppercase text-primary/40 tracking-widest mb-2">STUDENT RESPONSE</p>
+                                  <p className="text-[9px] font-black uppercase text-primary/40 tracking-widest mb-2">RESPONSE</p>
                                   <p className={cn(
                                     "font-bold text-sm",
                                     q.type === 'mcq' ? (isCorrect ? "text-green-600" : "text-red-600") : "text-foreground"
                                   )}>
-                                    {studentAns?.value || <span className="italic opacity-40">No response recorded.</span>}
+                                    {studentAns?.value || <span className="italic opacity-40">No response.</span>}
                                   </p>
                                 </div>
                                 
                                 {q.type === 'mcq' && (
                                   <div className="pt-4 border-t border-primary/5 flex items-center justify-between">
                                     <p className="text-[9px] font-black uppercase text-green-600/60 tracking-widest">
-                                      SYSTEM KEY: {q.correctAnswer}
+                                      TEACHER KEY: {q.correctAnswer}
                                     </p>
                                     {isCorrect ? (
-                                      <Badge className="bg-green-500 text-white font-black text-[8px] tracking-widest">AUTO-CHECK: CORRECT</Badge>
+                                      <Badge className="bg-green-500 text-white font-black text-[8px] tracking-widest">AUTO: CORRECT</Badge>
                                     ) : (
-                                      <Badge variant="destructive" className="font-black text-[8px] tracking-widest">AUTO-CHECK: INCORRECT</Badge>
+                                      <Badge variant="destructive" className="font-black text-[8px] tracking-widest">AUTO: INCORRECT</Badge>
                                     )}
                                   </div>
                                 )}
@@ -255,16 +248,15 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                     </div>
                   )}
 
-                  {/* FILE SUBMISSION ASSETS */}
                   {classwork.submissionType === 'file' && (
                     <div className="space-y-10">
                       <div className="space-y-4">
                         <div className="flex items-center gap-3 px-2">
                           <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><FileText size={16} /></div>
-                          <h4 className="font-black text-xs uppercase tracking-widest text-primary">STUDENT NOTES & ASSETS</h4>
+                          <h4 className="font-black text-xs uppercase tracking-widest text-primary">STUDENT SUBMISSION</h4>
                         </div>
                         <div className="bg-muted/20 p-8 rounded-[2rem] text-sm font-medium text-muted-foreground leading-relaxed italic border border-primary/5">
-                          "{submission.textAnswer || 'No textual notes provided.'}"
+                          "{submission.textAnswer || 'No textual notes.'}"
                         </div>
                       </div>
 
@@ -276,7 +268,7 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                                 <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary shrink-0"><FileText size={18} /></div>
                                 <div className="overflow-hidden">
                                   <p className="font-black text-xs uppercase tracking-tight text-foreground truncate">{file.name}</p>
-                                  <p className="text-[9px] font-bold text-muted-foreground mt-1 uppercase">Digital Evidence</p>
+                                  <p className="text-[9px] font-bold text-muted-foreground mt-1 uppercase">Evidence Asset</p>
                                 </div>
                               </div>
                               <Button variant="outline" size="icon" asChild className="h-10 w-10 rounded-full hover:bg-primary hover:text-white">
@@ -289,9 +281,8 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                     </div>
                   )}
 
-                  {/* FINAL GRADING CONSOLE */}
                   <div className="pt-10 border-t-4 border-dashed border-primary/5">
-                    <div className="bg-primary p-10 rounded-[2.5rem] text-white flex flex-col lg:flex-row items-end lg:items-center gap-10 shadow-2xl shadow-primary/20 relative overflow-hidden">
+                    <div className="bg-primary p-10 rounded-[2.5rem] text-white flex flex-col lg:flex-row items-end lg:items-center gap-10 shadow-2xl relative overflow-hidden">
                       <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
                         <Edit3 size={160} />
                       </div>
@@ -317,7 +308,7 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                           value={feedbacks[subId] || ''} 
                           onChange={e => setFeedbacks(f => ({...f, [subId]: e.target.value}))}
                           disabled={isGraded}
-                          placeholder="Compose your critique or guidance..." 
+                          placeholder="Compose your critique..." 
                           className="h-20 bg-white/10 border-none rounded-2xl px-8 font-bold text-lg placeholder:text-white/20 focus:ring-white/20" 
                         />
                       </div>
@@ -326,14 +317,14 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                         {!isGraded ? (
                           <Button 
                             onClick={() => handleGradeSubmission(subId)}
-                            className="h-20 w-full lg:w-auto px-12 bg-white text-primary hover:bg-white/90 font-black uppercase text-xs tracking-[0.2em] rounded-2xl shadow-xl shadow-black/20 transition-all active:scale-95 gap-3"
+                            className="h-20 w-full lg:w-auto px-12 bg-white text-primary hover:bg-white/90 font-black uppercase text-xs tracking-[0.2em] rounded-2xl shadow-xl transition-all active:scale-95 gap-3"
                           >
                             <Send size={20} /> DEPLOY GRADE
                           </Button>
                         ) : (
                           <div className="h-20 flex items-center justify-center px-12 bg-green-500 rounded-2xl shadow-xl gap-3">
                             <CheckCircle2 size={24} />
-                            <span className="font-black uppercase text-xs tracking-widest">GRADE ARCHIVED</span>
+                            <span className="font-black uppercase text-xs tracking-widest">PUBLISHED</span>
                           </div>
                         )}
                       </div>

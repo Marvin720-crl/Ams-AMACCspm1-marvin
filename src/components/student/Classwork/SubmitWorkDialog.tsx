@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Classwork, QuizAnswer } from '@/utils/storage';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -11,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { addSubmissionAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Upload, Send, CheckCircle2, ListTodo } from 'lucide-react';
+import { Loader2, Upload, Send, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface SubmitWorkDialogProps {
@@ -43,13 +42,13 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
 
     if (classwork.submissionType === 'file') {
       if (files.length === 0 && !textAnswer.trim()) {
-        toast.error("Please provide an answer or upload a pic of your score.");
+        toast.error("Please upload your work or provide notes.");
         return;
       }
     } else {
-      const answeredCount = Object.keys(quizAnswers).length;
-      if (answeredCount < (classwork.questions?.length || 0)) {
-        toast.error("Please answer all questions before submitting.");
+      const questionsCount = classwork.questions?.length || 0;
+      if (Object.keys(quizAnswers).length < questionsCount) {
+        toast.error("Sagutan ang lahat ng tanong bago mag-submit.");
         return;
       }
     }
@@ -68,13 +67,15 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
         })
       );
 
-      // Construct formatted quiz answers
-      const formattedQuizAnswers: QuizAnswer[] = classwork.questions?.map(q => ({
-        questionId: q.id,
-        value: quizAnswers[q.id] || '',
-        // Auto-check logic if it's MCQ
-        earnedPoints: q.type === 'mcq' && q.correctAnswer === quizAnswers[q.id] ? q.points : 0
-      })) || [];
+      const formattedQuizAnswers: QuizAnswer[] = classwork.questions?.map(q => {
+        const studentValue = quizAnswers[q.id] || '';
+        const isCorrect = q.type === 'mcq' && q.correctAnswer === studentValue;
+        return {
+          questionId: q.id,
+          value: studentValue,
+          earnedPoints: isCorrect ? q.points : 0
+        };
+      }) || [];
 
       await addSubmissionAction({
         classworkId: classwork.id,
@@ -83,14 +84,14 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
         submissionFiles: submissionFiles,
         quizAnswers: formattedQuizAnswers,
         status: 'submitted',
-      });
+      } as any);
       
-      toast.success("Work transmitted! Awaiting teacher review.");
+      toast.success("Work submitted! Awaiting teacher review.");
       onSubmitted();
 
     } catch (err) {
       console.error(err);
-      toast.error("Transmission failure. Check connection.");
+      toast.error("Submission failure.");
     } finally {
       setLoading(false);
     }
@@ -118,8 +119,8 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
                 <div className="h-16 w-16 rounded-2xl bg-white shadow-xl mx-auto flex items-center justify-center text-primary mb-4 border border-primary/5">
                   <Upload />
                 </div>
-                <Label className="font-black uppercase text-sm tracking-tight text-foreground block mb-2">UPLOAD SCORE PIC / ASSETS *</Label>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-8">PDF, PPT, DOCX, OR SCORE SCREENSHOTS</p>
+                <Label className="font-black uppercase text-sm tracking-tight text-foreground block mb-2">UPLOAD ASSETS *</Label>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-8">PDF, PPT, DOCX, OR SCREENSHOTS</p>
                 <Input type="file" multiple onChange={handleFileChange} className="h-auto py-2 bg-white rounded-xl shadow-sm" />
               </div>
 
@@ -133,7 +134,7 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
               <div className="bg-primary/5 p-8 rounded-[2.5rem] border-2 border-primary/10">
                 <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em] mb-2">Instructions</p>
                 <p className="text-sm font-bold text-primary/80 leading-relaxed italic">
-                  "{classwork.description || 'Answer all questions carefully. Your score will be verified by the teacher before finalizing.'}"
+                  "{classwork.description || 'Answer all questions carefully. Your score will be verified by the teacher.'}"
                 </p>
               </div>
 
@@ -142,7 +143,7 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
                   <div key={q.id} className="p-8 bg-muted/10 rounded-[2.5rem] border-2 border-primary/5 animate-in slide-in-from-bottom-4 duration-300">
                     <div className="flex justify-between items-start mb-6">
                       <p className="text-[10px] font-black uppercase text-primary tracking-widest">Question #{idx + 1}</p>
-                      <Badge variant="outline" className="font-black text-[9px] uppercase tracking-widest border-primary/10">{q.points} PTS</Badge>
+                      <span className="font-black text-[9px] uppercase tracking-widest bg-primary/5 px-3 py-1 rounded-full">{q.points} PTS</span>
                     </div>
                     
                     <h3 className="text-xl font-black uppercase tracking-tight text-foreground mb-8">{q.text}</h3>
@@ -157,7 +158,7 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
                             className={cn(
                               "p-5 rounded-2xl border-2 text-left font-black uppercase text-xs tracking-widest transition-all active:scale-95",
                               quizAnswers[q.id] === opt 
-                                ? "bg-primary text-white border-primary shadow-xl shadow-primary/20" 
+                                ? "bg-primary text-white border-primary shadow-xl" 
                                 : "bg-white border-primary/5 text-muted-foreground hover:border-primary/20"
                             )}
                           >
@@ -190,7 +191,7 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
           </DialogClose>
           <Button onClick={handleSubmit} disabled={loading} className="flex-[2] h-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.3em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95">
             {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <Send className="h-6 w-6" />}
-            COMMIT SUBMISSION
+            SUBMIT ANSWERS
           </Button>
         </div>
       </DialogContent>
