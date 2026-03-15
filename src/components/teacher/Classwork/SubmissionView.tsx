@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Classwork, Submission, User, Enrollment } from '@/utils/storage';
 import { getSubmissionsAction, getUsersAction, getEnrollmentsAction, updateSubmissionAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, User as UserIcon, Send, CheckCircle2, ListTodo, FileText, Download } from 'lucide-react';
+import { ArrowLeft, Loader2, User as UserIcon, Send, CheckCircle2, FileText, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -149,8 +149,8 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
           return (
             <div key={student.id} className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden p-8 md:p-10">
               
-              {/* HEADER SECTION - Based on Screenshot */}
-              <div className="flex items-center justify-between mb-6">
+              {/* HEADER SECTION - Matches Screenshot */}
+              <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-4">
                   <Avatar className="h-14 w-14 border border-slate-100 bg-slate-50">
                     <AvatarImage src={student.profilePic} />
@@ -177,12 +177,12 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
               </div>
 
               {submission && (
-                <div className="space-y-10">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <div className="space-y-8">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
                     Submitted on: {format(new Date(submission.submittedAt), "MMMM do, yyyy h:mm a")}
                   </div>
 
-                  {/* STUDENT ANSWER AREA */}
+                  {/* STUDENT ANSWER AREA - Grey Container from Screenshot */}
                   <div className="space-y-4">
                     <Label className="text-[11px] font-black uppercase tracking-widest text-slate-800 ml-1">STUDENT ANSWER:</Label>
                     
@@ -210,7 +210,7 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                     )}
                   </div>
 
-                  {/* NATIVE QUIZ RESPONSES IF APPLICABLE */}
+                  {/* QUIZ RESPONSES IF APPLICABLE */}
                   {classwork.submissionType === 'quiz' && submission.quizAnswers && (
                     <div className="space-y-6 pt-4 border-t border-slate-50">
                       <Label className="text-[11px] font-black uppercase tracking-widest text-slate-800 ml-1">QUIZ RESPONSES:</Label>
@@ -241,7 +241,7 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                     </div>
                   )}
 
-                  {/* GRADING ACTION BOX - Based on Screenshot */}
+                  {/* GRADING ACTION BOX - Red Bordered Box from Screenshot */}
                   <div className="bg-white border border-red-100 rounded-[2.5rem] p-8 md:p-10 flex flex-col lg:flex-row items-end lg:items-center gap-10">
                     
                     <div className="flex-none space-y-3 w-full lg:w-auto">
