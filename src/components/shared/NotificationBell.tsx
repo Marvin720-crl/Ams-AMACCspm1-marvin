@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, BookOpen, UserPlus, ClipboardList, Book, Loader2, CheckCircle2, Info } from 'lucide-react';
+import { Bell, BookOpen, UserPlus, ClipboardList, Book, Loader2, CheckCircle2, Info, GraduationCap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   getUsersAction, 
@@ -9,7 +9,9 @@ import {
   getSubmissionsAction, 
   getTermEnrollmentsAction, 
   getBorrowRequestsAction,
-  getSubjectsAction
+  getSubjectsAction,
+  getAcademicRecordsAction,
+  getTermsAction
 } from '@/app/actions/dbActions';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -18,7 +20,7 @@ interface NotificationItem {
   id: string;
   title: string;
   description: string;
-  type: 'classwork' | 'grade' | 'approval' | 'enrollment' | 'library';
+  type: 'classwork' | 'assignment-grade' | 'final-grade' | 'approval' | 'enrollment' | 'library';
   timestamp: string;
 }
 
@@ -41,9 +43,16 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
       const items: NotificationItem[] = [];
 
       if (user.role === 'student') {
-        const [cws, subs] = await Promise.all([getClassworksAction(), getSubmissionsAction()]);
+        const [cws, subs, records, terms] = await Promise.all([
+          getClassworksAction(), 
+          getSubmissionsAction(),
+          getAcademicRecordsAction(),
+          getTermsAction()
+        ]);
+        
         const mySubs = subs.filter(s => s.studentId === user.id);
         
+        // 1. New Activities
         cws.filter(cw => cw.status === 'published').forEach(cw => {
           const hasSubmitted = mySubs.some(s => s.classworkId === cw.id);
           if (!hasSubmitted) {
@@ -57,14 +66,32 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
           }
         });
 
+        // 2. Assignment Grades (Leads to Classwork - Matches Pic 2)
         mySubs.filter(s => s.status === 'graded').forEach(s => {
           items.push({
             id: `grade-${s.id}`,
             title: "GRADE RELEASED",
             description: "Your assignment has been checked and graded.",
-            type: 'grade',
+            type: 'assignment-grade',
             timestamp: s.submittedAt
           });
+        });
+
+        // 3. Official Finalized Grades (Leads to Grade Slip)
+        const myRecords = records.filter(r => r.studentId === user.id);
+        const endedTerms = terms.filter(t => t.status === 'ended');
+        
+        endedTerms.forEach(term => {
+          const hasRecords = myRecords.some(r => r.termId === term.id);
+          if (hasRecords) {
+            items.push({
+              id: `final-${term.id}`,
+              title: "OFFICIAL GRADES FINALIZED",
+              description: `Your final academic records for ${term.name} are now available.`,
+              type: 'final-grade',
+              timestamp: term.endedAt || term.createdAt
+            });
+          }
         });
       }
 
@@ -120,11 +147,13 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
         });
       }
 
-      setNotifications(items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
+      // Remove duplicates based on ID
+      const uniqueItems = Array.from(new Map(items.map(item => [item.id, item])).values());
+      setNotifications(uniqueItems.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
       
       const lastSeenId = localStorage.getItem(`notif_seen_${user.id}`);
-      if (items.length > 0 && items[0].id !== lastSeenId && !hasOpened) {
-        setUnreadCount(items.length);
+      if (uniqueItems.length > 0 && uniqueItems[0].id !== lastSeenId && !hasOpened) {
+        setUnreadCount(uniqueItems.length);
       } else if (hasOpened) {
         setUnreadCount(0);
       }
@@ -153,8 +182,8 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
   const handleItemClick = (type: string) => {
     let targetView = '';
     if (user?.role === 'student') {
-      if (type === 'classwork') targetView = 'classwork';
-      if (type === 'grade') targetView = 'view-card';
+      if (type === 'classwork' || type === 'assignment-grade') targetView = 'classwork';
+      if (type === 'final-grade') targetView = 'view-card';
     } else if (user?.role === 'teacher') {
       if (type === 'classwork') targetView = 'classwork';
     } else if (user?.role === 'admin') {
@@ -173,7 +202,8 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
   const getIcon = (type: string) => {
     switch (type) {
       case 'classwork': return <ClipboardList className="text-primary" size={16} />;
-      case 'grade': return <CheckCircle2 className="text-green-600" size={16} />;
+      case 'assignment-grade': return <CheckCircle2 className="text-green-600" size={16} />;
+      case 'final-grade': return <GraduationCap className="text-accent" size={16} />;
       case 'approval': return <UserPlus className="text-blue-600" size={16} />;
       case 'enrollment': return <Info className="text-amber-600" size={16} />;
       case 'library': return <Book className="text-primary" size={16} />;
