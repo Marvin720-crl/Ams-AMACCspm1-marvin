@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { updateClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Save, Calendar as CalendarIcon, Clock, Edit3 } from 'lucide-react';
+import { Loader2, Save, Calendar, Clock, Edit3, X } from 'lucide-react';
 import { Classwork } from '@/utils/storage';
 
 interface EditClassworkDialogProps {
@@ -64,78 +64,107 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-4xl rounded-[3rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
-        {/* HEADER - Matches requested Style */}
-        <div className="bg-primary p-12 text-white flex-none">
-          <DialogHeader>
-            <DialogTitle className="text-4xl font-black uppercase tracking-tighter flex items-center gap-4">
-              <Edit3 className="h-10 w-10" /> MODIFY ASSESSMENT
-            </DialogTitle>
-            <DialogDescription className="text-white/80 font-bold uppercase text-[11px] tracking-widest mt-3">
-              UPDATE PARAMETERS AND DEADLINES FOR YOUR ASSIGNMENT
-            </DialogDescription>
-          </DialogHeader>
+      <DialogContent className="sm:max-w-4xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
+        
+        {/* HEADER AREA */}
+        <div className="p-10 pb-6 bg-white relative flex-none">
+          <DialogClose className="absolute right-8 top-8 rounded-full p-2 hover:bg-muted transition-colors">
+            <X className="h-5 w-5 text-muted-foreground" />
+          </DialogClose>
+          
+          <div className="space-y-1">
+            <h2 className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">MODIFY CLASSWORK</h2>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              UPDATE PARAMETERS AND DEADLINES FOR THIS ASSESSMENT.
+            </p>
+          </div>
         </div>
 
-        {/* SCROLLABLE BODY */}
-        <div className="flex-1 overflow-y-auto no-scrollbar p-12 space-y-12 bg-white">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            <div className="space-y-3">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">ASSESSMENT TITLE *</Label>
+        {/* SCROLLABLE FORM BODY */}
+        <div className="flex-1 overflow-y-auto no-scrollbar p-10 pt-0 space-y-8 bg-white">
+          
+          <div className="space-y-2">
+            <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">TITLE</Label>
+            <Input 
+              value={title} 
+              onChange={e => setTitle(e.target.value)} 
+              required 
+              className="h-14 rounded-xl border border-slate-100 bg-white px-6 font-bold text-slate-700 focus:ring-primary/10 transition-all" 
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">DESCRIPTION (OPTIONAL)</Label>
+            <Textarea 
+              value={description} 
+              onChange={e => setDescription(e.target.value)} 
+              className="rounded-xl p-6 border border-slate-100 bg-white min-h-[140px] font-medium text-slate-600 focus:ring-primary/10 transition-all" 
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">DUE DATE</Label>
+              <div className="relative">
+                <Calendar className="absolute left-5 top-1/2 -translate-y-1/2 text-[#D1432A] h-5 w-5" />
+                <Input 
+                  type="date" 
+                  value={dueDateDate} 
+                  onChange={e => setDueDateDate(e.target.value)} 
+                  required 
+                  className="h-14 pl-14 rounded-xl border border-slate-100 bg-white font-bold text-slate-700" 
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">DUE TIME</Label>
+              <div className="relative">
+                <Clock className="absolute left-5 top-1/2 -translate-y-1/2 text-[#D1432A] h-5 w-5" />
+                <Input 
+                  type="time" 
+                  value={dueDateTime} 
+                  onChange={e => setDueDateTime(e.target.value)} 
+                  required 
+                  className="h-14 pl-14 rounded-xl border border-slate-100 bg-white font-bold text-slate-700" 
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-2">
+              <Label className="text-xs font-black uppercase text-slate-800 ml-1">TOTAL POINTS</Label>
               <Input 
-                value={title} 
-                onChange={e => setTitle(e.target.value)} 
+                type="number" 
+                value={totalPoints} 
+                onChange={e => setTotalPoints(e.target.value)} 
                 required 
-                className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all" 
+                className="h-14 rounded-xl border border-slate-100 bg-white px-6 font-black text-xl text-slate-800" 
               />
             </div>
-            <div className="space-y-3">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CATEGORY *</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-black uppercase text-slate-800 ml-1">CATEGORY</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
-                <SelectTrigger className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all">
+                <SelectTrigger className="h-14 rounded-xl border border-slate-100 bg-white px-6 font-bold text-slate-700">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl">
-                  <SelectItem value="activity" className="font-bold">ACTIVITY</SelectItem>
-                  <SelectItem value="quiz" className="font-bold">QUIZ</SelectItem>
-                  <SelectItem value="performance" className="font-bold">PERFORMANCE</SelectItem>
-                  <SelectItem value="final_output" className="font-bold">FINAL OUTPUT</SelectItem>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="activity" className="font-bold">Activity</SelectItem>
+                  <SelectItem value="quiz" className="font-bold">Quiz</SelectItem>
+                  <SelectItem value="performance" className="font-bold">Performance</SelectItem>
+                  <SelectItem value="final_output" className="font-bold">Final Output</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-
-          <div className="space-y-3">
-            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">INSTRUCTIONS</Label>
-            <Textarea 
-              value={description} 
-              onChange={e => setDescription(e.target.value)} 
-              className="rounded-3xl p-8 border-primary/5 bg-white shadow-inner min-h-[160px] font-medium text-base focus:ring-primary/20 transition-all" 
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-primary/5 pt-10">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">UPDATE DUE DATE</Label>
-              <Input type="date" value={dueDateDate} onChange={e => setDueDateDate(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">UPDATE DUE TIME</Label>
-              <Input type="time" value={dueDateTime} onChange={e => setDueDateTime(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">TOTAL POINTS</Label>
-              <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-black text-xl text-center" />
-            </div>
-          </div>
         </div>
 
-        {/* FOOTER - Grey Band Styles */}
-        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex items-center justify-between px-16">
+        {/* FOOTER AREA */}
+        <div className="p-8 bg-slate-50/50 border-t border-slate-100 flex-none flex items-center justify-between px-12">
           <button 
             type="button" 
             onClick={onClose} 
-            className="font-black uppercase text-sm tracking-[0.2em] text-foreground hover:text-primary transition-colors"
+            className="font-black uppercase text-xs tracking-[0.2em] text-slate-400 hover:text-primary transition-colors"
           >
             CANCEL
           </button>
@@ -143,9 +172,9 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
           <Button 
             onClick={handleSubmit} 
             disabled={loading} 
-            className="h-20 px-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.2em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
+            className="h-16 px-12 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black uppercase text-xs tracking-[0.2em] shadow-xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
           >
-            {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <Save className="h-6 w-6" />}
+            {loading ? <Loader2 className="animate-spin h-5 w-5" /> : <Save className="h-5 w-5" />}
             SAVE MODIFICATIONS
           </Button>
         </div>
