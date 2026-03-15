@@ -351,7 +351,7 @@ case 'attendance-records':
 return <AttendanceRecords/>;
 
 case 'profile':
-return <ProfileView />;
+return <ProfileView onBack={() => setCurrentView('home')} />;
 
 default:
 return renderHome();

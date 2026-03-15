@@ -67,7 +67,7 @@ export default function GuardDashboard() {
       case 'home': return renderHome();
       case 'scanner': return <CampusScanner />;
       case 'logs': return <CampusLogs />;
-      case 'profile': return <ProfileView />;
+      case 'profile': return <ProfileView onBack={() => setCurrentView('home')} />;
       default: return renderHome();
     }
   };

@@ -161,7 +161,7 @@ export default function AdminDashboard() {
       case 'audit': return <AuditLog />;
       case 'settings': return <SystemSettings />;
       case 'design': return <ThemeCustomizer />;
-      case 'profile': return <ProfileView />;
+      case 'profile': return <ProfileView onBack={() => setCurrentView('home')} />;
       default: return renderHome();
     }
   };

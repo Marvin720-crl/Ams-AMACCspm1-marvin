@@ -544,7 +544,7 @@ export default function StudentDashboard() {
       case 'library': return <Library />;
       case 'classwork': return <Classwork />;
       case 'view-card': return <GradeSlip />;
-      case 'profile': return <ProfileView />;
+      case 'profile': return <ProfileView onBack={() => setCurrentView('home')} />;
       default: return renderHome();
     }
   };

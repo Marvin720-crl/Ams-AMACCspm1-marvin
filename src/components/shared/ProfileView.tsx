@@ -22,7 +22,8 @@ import {
   User as UserIcon,
   Mail,
   ShieldCheck,
-  Barcode
+  Barcode,
+  ArrowLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { updateUserAction } from '@/app/actions/dbActions';
@@ -70,7 +71,11 @@ const VisualBarcode = ({ value }: { value: string }) => {
   );
 };
 
-export default function ProfileView() {
+interface ProfileViewProps {
+  onBack?: () => void;
+}
+
+export default function ProfileView({ onBack }: ProfileViewProps) {
   const { user, updateCurrentUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
@@ -154,9 +159,20 @@ export default function ProfileView() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div>
-          <h2 className="text-3xl font-black text-primary tracking-tighter uppercase leading-none">Account Profile</h2>
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">Manage your identity and credentials</p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button 
+              variant="ghost" 
+              onClick={onBack} 
+              className="h-12 w-12 rounded-full p-0 flex items-center justify-center hover:bg-primary/5 transition-all active:scale-90 shrink-0"
+            >
+              <ArrowLeft className="h-6 w-6 text-primary" />
+            </Button>
+          )}
+          <div>
+            <h2 className="text-3xl font-black text-primary tracking-tighter uppercase leading-none">Account Profile</h2>
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">Manage your identity and credentials</p>
+          </div>
         </div>
 
         <Dialog>
