@@ -647,11 +647,13 @@ export async function getTermsAction(): Promise<Term[]> {
     return await readDb('terms');
 }
 
-export async function addTermAction(name: string) {
+export async function addTermAction(name: string, startDate: string, endDate: string) {
     const terms = await getTermsAction();
     const newTerm: Term = {
         id: `TERM-${Date.now()}`,
         name: sanitizeInput(name),
+        startDate: sanitizeInput(startDate),
+        endDate: sanitizeInput(endDate),
         status: 'active',
         createdAt: new Date().toISOString()
     };
@@ -674,7 +676,7 @@ export async function updateTermAction(id: string, name: string) {
 export async function endTermAction(termId: string) {
     const terms = await getTermsAction();
     const termIndex = terms.findIndex(t => t.id === termId);
-    if (termIndex === -1) return;
+    if (termIndex === -1 || terms[termIndex].status === 'ended') return;
 
     terms[termIndex].status = 'ended';
     terms[termIndex].endedAt = new Date().toISOString();

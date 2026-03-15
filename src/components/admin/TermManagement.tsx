@@ -1,8 +1,8 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Calendar, Plus, CheckCircle, XCircle, Trash2, Loader2, Archive, School, UserCheck, Pencil } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Calendar, Plus, CheckCircle, XCircle, Loader2, School, Pencil, AlertCircle } from 'lucide-react';
 import { getTermsAction, addTermAction, endTermAction, updateTermAction, getTermEnrollmentsAction, updateTermEnrollmentAction, getUsersAction } from '@/app/actions/dbActions';
 import { Term, TermEnrollment, User } from '@/utils/storage';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,12 @@ export default function TermManagement() {
     const [terms, setTerms] = useState<Term[]>([]);
     const [enrollments, setEnrollments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    
+    // New Term Form
     const [newTermName, setNewTermName] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    
     const [isSaving, setIsSaving] = useState(false);
     const [termToEnd, setTermToEnd] = useState<Term | null>(null);
 
@@ -28,7 +33,7 @@ export default function TermManagement() {
     const [editingTerm, setEditingTerm] = useState<Term | null>(null);
     const [editTermName, setEditTermName] = useState('');
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [allTerms, allTermEnrollments, allUsers] = await Promise.all([
@@ -37,31 +42,55 @@ export default function TermManagement() {
                 getUsersAction()
             ]);
             
+            // Automatic End Term Logic
+            const now = new Date();
+            let autoEndedCount = 0;
+            for (const term of allTerms) {
+                if (term.status === 'active' && term.endDate) {
+                    const termEndDate = new Date(term.endDate + 'T23:59:59');
+                    if (now > termEndDate) {
+                        await endTermAction(term.id);
+                        autoEndedCount++;
+                    }
+                }
+            }
+
+            // Refetch if any term was auto-ended
+            const finalTerms = autoEndedCount > 0 ? await getTermsAction() : allTerms;
+            if (autoEndedCount > 0) {
+                toast.info(`${autoEndedCount} term(s) automatically finalized based on end date.`);
+            }
+
             const populatedEnrollments = allTermEnrollments.map(en => {
                 const student = allUsers.find(u => u.id === en.studentId);
-                const term = allTerms.find(t => t.id === en.termId);
+                const term = finalTerms.find(t => t.id === en.termId);
                 return { ...en, studentName: student?.name, termName: term?.name };
             });
 
-            setTerms(allTerms.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+            setTerms(finalTerms.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
             setEnrollments(populatedEnrollments.sort((a, b) => new Date(b.enrolledAt).getTime() - new Date(a.enrolledAt).getTime()));
         } catch (e) {
             toast.error("Failed to load term data.");
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    useEffect(() => { fetchData(); }, []);
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     const handleAddTerm = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newTermName.trim()) return;
+        if (!newTermName.trim() || !startDate || !endDate) {
+            toast.error("Mangyaring punan ang lahat ng fields (Pangalan, Start, at End date).");
+            return;
+        }
         setIsSaving(true);
         try {
-            await addTermAction(newTermName);
+            await addTermAction(newTermName, startDate, endDate);
             toast.success("New Term Activated!");
             setNewTermName('');
+            setStartDate('');
+            setEndDate('');
             fetchData();
         } catch (e) {
             toast.error("Failed to create term.");
@@ -116,148 +145,203 @@ export default function TermManagement() {
     const pendingEnrollments = enrollments.filter(e => e.status === 'pending');
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-10 animate-in fade-in duration-500 pb-20">
+            {/* Screenshot Header Style */}
             <div>
-                <h1 className="text-4xl font-black text-primary tracking-tighter uppercase leading-none">Term Management</h1>
-                <p className="text-muted-foreground font-bold text-[10px] tracking-[0.2em] mt-2 uppercase">Academic Cycle Control</p>
+                <h1 className="text-[3.5rem] font-black text-primary tracking-tighter uppercase leading-none">Term Management</h1>
+                <p className="text-[11px] font-black text-muted-foreground uppercase tracking-[0.4em] mt-2">Academic Cycle Control</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-1 space-y-6">
-                    <Card className="rounded-[2.5rem] border-primary/5 shadow-xl">
-                        <CardHeader><CardTitle>Create New Term</CardTitle><CardDescription>Add a new academic period</CardDescription></CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleAddTerm} className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label>Term Label</Label>
-                                    <Input value={newTermName} onChange={e => setNewTermName(e.target.value)} placeholder="e.g. SY 2025-2026 (2553) 2nd Trimester" required />
-                                </div>
-                                <Button type="submit" className="w-full h-12 rounded-xl" disabled={isSaving}>
-                                    {isSaving ? <Loader2 className="animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                                    Activate New Term
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
+            <div className="max-w-4xl space-y-10">
+                {/* Create Card - Exact Pic Match */}
+                <Card className="rounded-[3rem] border-none shadow-2xl overflow-hidden bg-white">
+                    <div className="h-3 bg-primary" />
+                    <CardHeader className="p-10 pb-6">
+                        <CardTitle className="text-2xl font-black uppercase tracking-tight">CREATE NEW TERM</CardTitle>
+                        <CardDescription className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Add a new academic period</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-10 pt-0 space-y-8">
+                        <form onSubmit={handleAddTerm} className="space-y-8">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Term Label</Label>
+                                <Input 
+                                    value={newTermName} 
+                                    onChange={e => setNewTermName(e.target.value)} 
+                                    placeholder="e.g. SY 2025-2026 (2553) 2nd Trimester" 
+                                    required 
+                                    className="h-16 rounded-2xl border-2 border-black/5 bg-white px-8 font-bold text-lg focus:border-primary transition-all placeholder:text-muted-foreground/30"
+                                />
+                            </div>
 
-                    <Card className="rounded-[2.5rem] bg-primary/5 border-0">
-                        <CardHeader>
-                            <CardTitle className="text-sm flex items-center gap-2 font-black uppercase tracking-widest text-primary"><School className="h-4 w-4 text-primary" /> Active Trimesters</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            {terms.filter(t => t.status === 'active').map(term => (
-                                <div key={term.id} className="p-4 rounded-2xl bg-white border border-primary/10 flex items-center justify-between gap-2 shadow-sm group">
-                                    <span className="font-bold text-sm truncate flex-1">{term.name}</span>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                        <Button 
-                                            variant="ghost" 
-                                            size="icon" 
-                                            className="h-8 w-8 rounded-full text-muted-foreground hover:text-primary transition-colors"
-                                            onClick={() => {
-                                                setEditingTerm(term);
-                                                setEditTermName(term.name);
-                                                setIsEditDialogOpen(true);
-                                            }}
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </Button>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="destructive" size="sm" className="rounded-full h-8 px-4" onClick={() => setTermToEnd(term)}>End Term</Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent className="rounded-[2.5rem]">
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle className="font-black">END ACADEMIC TERM?</AlertDialogTitle>
-                                                    <AlertDialogDescription className="text-base font-bold text-muted-foreground mt-4" asChild>
-                                                        <div>
-                                                            Ending <strong>"{termToEnd?.name}"</strong> will:
-                                                            <ul className="list-disc ml-6 mt-2 space-y-1">
-                                                                <li>Finalize all student grades.</li>
-                                                                <li>Archive data to permanent history.</li>
-                                                                <li>Clear active subjects for teachers.</li>
-                                                            </ul>
-                                                        </div>
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleEndTerm} className="rounded-full bg-destructive text-white">Finalize & End Term</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifecycle Start Date</Label>
+                                    <Input 
+                                        type="date"
+                                        value={startDate}
+                                        onChange={e => setStartDate(e.target.value)}
+                                        required
+                                        className="h-14 rounded-xl border-black/5 bg-muted/10 font-bold"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Automatic End/Finalization Date</Label>
+                                    <Input 
+                                        type="date"
+                                        value={endDate}
+                                        onChange={e => setEndDate(e.target.value)}
+                                        required
+                                        className="h-14 rounded-xl border-black/5 bg-muted/10 font-bold"
+                                    />
+                                </div>
+                            </div>
+
+                            <Button type="submit" className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-widest shadow-2xl shadow-primary/20 transition-all active:scale-95" disabled={isSaving}>
+                                {isSaving ? <Loader2 className="animate-spin" /> : <Plus className="mr-3 h-5 w-5" />}
+                                Activate New Term
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                {/* Active Trimesters Section - Exact Pic Match */}
+                <div className="space-y-6">
+                    <div className="bg-primary/5 rounded-[3rem] p-10 border border-primary/5">
+                        <div className="flex items-center gap-4 mb-8">
+                            <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                <School size={20} />
+                            </div>
+                            <h2 className="text-xl font-black uppercase tracking-widest text-primary">ACTIVE TRIMESTERS</h2>
+                        </div>
+
+                        <div className="space-y-4">
+                            {terms.filter(t => t.status === 'active').length === 0 ? (
+                                <div className="p-12 text-center text-muted-foreground bg-white/50 border-2 border-dashed rounded-[2.5rem]">No active terms. Create one to begin.</div>
+                            ) : (
+                                terms.filter(t => t.status === 'active').map(term => (
+                                    <div key={term.id} className="p-8 rounded-[2rem] bg-white border border-black/5 flex items-center justify-between gap-6 shadow-xl group transition-all hover:border-primary/20">
+                                        <div className="flex-1 overflow-hidden">
+                                            <p className="font-black text-xl text-foreground uppercase tracking-tight truncate">{term.name}</p>
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-1.5 flex items-center gap-2">
+                                                <Calendar className="h-3 w-3 text-primary" />
+                                                {term.startDate} to {term.endDate}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <button 
+                                                className="h-12 w-12 rounded-full flex items-center justify-center text-muted-foreground hover:bg-primary/5 hover:text-primary transition-all active:scale-90"
+                                                onClick={() => {
+                                                    setEditingTerm(term);
+                                                    setEditTermName(term.name);
+                                                    setIsEditDialogOpen(true);
+                                                }}
+                                            >
+                                                <Pencil className="h-5 w-5" />
+                                            </button>
+                                            
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="destructive" className="h-12 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-red-900/10" onClick={() => setTermToEnd(term)}>
+                                                        End Term
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent className="rounded-[2.5rem] p-10">
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle className="text-2xl font-black text-primary uppercase">MANUAL FINALIZATION?</AlertDialogTitle>
+                                                        <AlertDialogDescription className="text-base font-bold text-muted-foreground mt-4" asChild>
+                                                            <div>
+                                                                Ending <strong>"{termToEnd?.name}"</strong> will:
+                                                                <ul className="list-disc ml-6 mt-4 space-y-2 text-sm">
+                                                                    <li>Finalize all student grades across all subjects.</li>
+                                                                    <li>Archive this trimester to permanent history.</li>
+                                                                    <li>Clear active course loads for faculty.</li>
+                                                                </ul>
+                                                            </div>
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter className="mt-8 gap-3">
+                                                        <AlertDialogCancel className="h-14 rounded-2xl font-black uppercase text-xs tracking-widest">Abort</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={handleEndTerm} className="h-14 rounded-2xl bg-destructive text-white font-black uppercase text-xs tracking-widest shadow-xl">Finalize & End Term</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Sub-tabs for Enrollments & History */}
+                <Tabs defaultValue="pending">
+                    <TabsList className="bg-white border-2 border-primary/5 h-14 p-1.5 rounded-full mb-8 inline-flex">
+                        <TabsTrigger value="pending" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Enrollment Requests ({pendingEnrollments.length})</TabsTrigger>
+                        <TabsTrigger value="history" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Archive Registry</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="pending">
+                        <div className="space-y-4">
+                            {pendingEnrollments.length === 0 && <div className="p-12 text-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 bg-white/50 border-2 border-dashed rounded-[2.5rem]">Registry Clear</div>}
+                            {pendingEnrollments.map(en => (
+                                <div key={en.id} className="p-8 rounded-[2.5rem] bg-white border border-black/5 shadow-xl flex items-center justify-between">
+                                    <div className="flex items-center gap-6">
+                                        <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary"><School /></div>
+                                        <div>
+                                            <p className="font-black text-xl leading-none uppercase tracking-tight">{en.studentName}</p>
+                                            <p className="text-[10px] font-bold text-primary uppercase mt-2 tracking-widest">REQUESTING ENTRY: {en.termName}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-3">
+                                        <Button className="h-12 px-8 rounded-xl bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest shadow-lg shadow-green-900/10" onClick={() => handleUpdateEnrollment(en.id, 'approved')}>Authorize</Button>
+                                        <Button variant="destructive" className="h-12 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-red-900/10" onClick={() => handleUpdateEnrollment(en.id, 'rejected')}>Deny</Button>
                                     </div>
                                 </div>
                             ))}
-                        </CardContent>
-                    </Card>
-                </div>
+                        </div>
+                    </TabsContent>
 
-                <div className="lg:col-span-2">
-                    <Tabs defaultValue="pending">
-                        <TabsList className="bg-white border h-12 p-1 rounded-full mb-6">
-                            <TabsTrigger value="pending" className="rounded-full px-8">Pending Enrollments ({pendingEnrollments.length})</TabsTrigger>
-                            <TabsTrigger value="history" className="rounded-full px-8">Academic History</TabsTrigger>
-                        </TabsList>
-                        
-                        <TabsContent value="pending">
-                            <div className="space-y-4">
-                                {pendingEnrollments.length === 0 && <div className="p-12 text-center text-muted-foreground bg-white rounded-[2rem] border">No pending term enrollment requests.</div>}
-                                {pendingEnrollments.map(en => (
-                                    <div key={en.id} className="p-6 rounded-[2rem] bg-white border shadow-sm flex items-center justify-between">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary"><UserCheck /></div>
-                                            <div>
-                                                <p className="font-black text-lg leading-none">{en.studentName}</p>
-                                                <p className="text-[10px] font-bold text-muted-foreground mt-1 uppercase">REQUESTING: {en.termName}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <Button size="sm" className="rounded-full bg-green-600 hover:bg-green-700 h-10 px-6" onClick={() => handleUpdateEnrollment(en.id, 'approved')}>Approve</Button>
-                                            <Button size="sm" variant="destructive" className="rounded-full h-10 px-6" onClick={() => handleUpdateEnrollment(en.id, 'rejected')}>Reject</Button>
-                                        </div>
+                    <TabsContent value="history">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {terms.map(term => (
+                                <div key={term.id} className="p-8 rounded-[2.5rem] bg-white border border-black/5 shadow-xl relative group overflow-hidden">
+                                    <div className={`absolute top-0 right-0 px-6 py-2 rounded-bl-2xl font-black uppercase text-[9px] tracking-[0.2em] text-white ${term.status === 'active' ? 'bg-green-500' : 'bg-slate-400'}`}>
+                                        {term.status}
                                     </div>
-                                ))}
-                            </div>
-                        </TabsContent>
-
-                        <TabsContent value="history">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {terms.map(term => (
-                                    <div key={term.id} className="p-6 rounded-[2.5rem] bg-white border shadow-sm relative group">
-                                        <Badge className={`absolute top-6 right-6 capitalize ${term.status === 'active' ? 'bg-green-500' : 'bg-gray-400'}`}>{term.status}</Badge>
-                                        <School className="h-8 w-8 text-primary mb-4" />
-                                        <h3 className="font-black text-xl mb-1 uppercase tracking-tighter">{term.name}</h3>
-                                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Created: {new Date(term.createdAt).toLocaleDateString()}</p>
-                                        {term.endedAt && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest mt-1">Ended: {new Date(term.endedAt).toLocaleDateString()}</p>}
-                                    </div>
-                                ))}
-                            </div>
-                        </TabsContent>
-                    </Tabs>
-                </div>
+                                    <School className="h-10 w-10 text-primary opacity-20 mb-6" />
+                                    <h3 className="font-black text-2xl mb-2 uppercase tracking-tighter leading-tight">{term.name}</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">LIFECYCLE: {term.startDate} - {term.endDate}</p>
+                                    {term.endedAt && <p className="text-[10px] font-black text-red-500 uppercase tracking-widest mt-2">ARCHIVED: {new Date(term.endedAt).toLocaleDateString()}</p>}
+                                </div>
+                            ))}
+                        </div>
+                    </TabsContent>
+                </Tabs>
             </div>
 
             {/* Edit Term Dialog */}
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                <DialogContent className="rounded-[2.5rem]">
-                    <DialogHeader>
-                        <DialogTitle className="font-black uppercase tracking-tight">Edit Term Label</DialogTitle>
-                        <DialogDescription className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Modify the identification for this trimester</DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleUpdateTerm} className="space-y-6 pt-4">
+                <DialogContent className="rounded-[2.5rem] p-0 overflow-hidden border-none shadow-3xl">
+                    <div className="bg-primary p-10 text-white">
+                        <DialogHeader>
+                            <DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Term Identity</DialogTitle>
+                            <DialogDescription className="text-white/70 font-bold text-[10px] uppercase tracking-widest mt-2">Modify the label for this academic period</DialogDescription>
+                        </DialogHeader>
+                    </div>
+                    <form onSubmit={handleUpdateTerm} className="p-10 space-y-8 bg-white">
                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">New Label</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Updated Label</Label>
                             <Input 
                                 value={editTermName} 
                                 onChange={e => setEditTermName(e.target.value)} 
                                 required 
-                                className="h-14 rounded-2xl border-primary/10 font-bold px-6"
+                                className="h-16 rounded-2xl border-black/5 bg-muted/10 font-bold px-8"
                             />
                         </div>
-                        <DialogFooter className="gap-2">
-                            <DialogClose asChild><Button variant="ghost" className="h-12 rounded-xl">Cancel</Button></DialogClose>
-                            <Button type="submit" disabled={isSaving} className="h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest px-8 shadow-lg shadow-primary/20">
-                                {isSaving ? <Loader2 className="animate-spin" /> : "Save Changes"}
+                        <DialogFooter className="gap-3 pt-4">
+                            <DialogClose asChild><Button variant="ghost" className="h-14 rounded-2xl font-black uppercase text-xs">Cancel</Button></DialogClose>
+                            <Button type="submit" disabled={isSaving} className="h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-xl">
+                                {isSaving ? <Loader2 className="animate-spin" /> : "Publish Update"}
                             </Button>
                         </DialogFooter>
                     </form>

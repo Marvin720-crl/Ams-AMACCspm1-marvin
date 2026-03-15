@@ -59,6 +59,8 @@ export interface Term {
   name: string;
   status: 'active' | 'ended';
   createdAt: string;
+  startDate: string; // New: Start of academic cycle
+  endDate: string; // New: Automatic end/finalization date
   endedAt?: string;
 }
 
