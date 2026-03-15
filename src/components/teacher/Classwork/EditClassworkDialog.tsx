@@ -72,12 +72,12 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
             <X className="h-5 w-5 text-muted-foreground" />
           </DialogClose>
           
-          <div className="space-y-1">
-            <h2 className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">MODIFY CLASSWORK</h2>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+          <DialogHeader className="space-y-1">
+            <DialogTitle className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">MODIFY CLASSWORK</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               UPDATE PARAMETERS AND DEADLINES FOR THIS ASSESSMENT.
-            </p>
-          </div>
+            </DialogDescription>
+          </DialogHeader>
         </div>
 
         {/* SCROLLABLE FORM BODY */}

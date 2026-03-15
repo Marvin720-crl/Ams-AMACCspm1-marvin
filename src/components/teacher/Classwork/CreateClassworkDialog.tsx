@@ -127,12 +127,12 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             <X className="h-5 w-5 text-muted-foreground" />
           </DialogClose>
           
-          <div className="space-y-1">
-            <h2 className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">CREATE NEW CLASSWORK</h2>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+          <DialogHeader className="space-y-1">
+            <DialogTitle className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">CREATE NEW CLASSWORK</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               ASSIGN A NEW TASK, QUIZ, OR ACTIVITY FOR YOUR STUDENTS.
-            </p>
-          </div>
+            </DialogDescription>
+          </DialogHeader>
         </div>
 
         {/* SCROLLABLE FORM BODY */}
