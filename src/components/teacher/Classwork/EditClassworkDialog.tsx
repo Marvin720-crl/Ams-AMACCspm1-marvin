@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { updateClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Save, Calendar, Clock, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Loader2, Save, Calendar, Clock, Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
 import { Classwork, QuizQuestion } from '@/utils/storage';
 import { cn } from '@/lib/utils';
 
@@ -105,10 +105,6 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
         
         {/* HEADER AREA */}
         <div className="p-10 pb-6 bg-white relative flex-none">
-          <DialogClose className="absolute right-8 top-8 rounded-full p-2 hover:bg-muted transition-colors">
-            <X className="h-5 w-5 text-muted-foreground" />
-          </DialogClose>
-          
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">MODIFY CLASSWORK</DialogTitle>
             <DialogDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
@@ -320,5 +316,3 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
     </Dialog>
   );
 }
-
-import { CheckCircle2 } from 'lucide-react';

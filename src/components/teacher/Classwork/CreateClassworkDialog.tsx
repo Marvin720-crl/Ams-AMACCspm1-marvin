@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { addClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, ListTodo, Calendar, Clock, Upload, X } from 'lucide-react';
+import { Loader2, Plus, Trash2, Calendar, Clock, Upload, X } from 'lucide-react';
 import { QuizQuestion } from '@/utils/storage';
 import { cn } from '@/lib/utils';
 
@@ -121,12 +121,8 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-4xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
         
-        {/* HEADER AREA - Matches Screenshot Style */}
+        {/* HEADER AREA */}
         <div className="p-10 pb-6 bg-white relative flex-none">
-          <DialogClose className="absolute right-8 top-8 rounded-full p-2 hover:bg-muted transition-colors">
-            <X className="h-5 w-5 text-muted-foreground" />
-          </DialogClose>
-          
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">CREATE NEW CLASSWORK</DialogTitle>
             <DialogDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
@@ -138,7 +134,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
         {/* SCROLLABLE FORM BODY */}
         <div className="flex-1 overflow-y-auto no-scrollbar p-10 pt-0 space-y-8 bg-white">
           
-          {/* TITLE FIELD */}
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">TITLE</Label>
             <Input 
@@ -150,7 +145,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             />
           </div>
 
-          {/* DESCRIPTION FIELD */}
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">DESCRIPTION (OPTIONAL)</Label>
             <Textarea 
@@ -161,7 +155,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             />
           </div>
 
-          {/* DUE DATE & TIME GRID */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">DUE DATE</Label>
@@ -191,7 +184,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             </div>
           </div>
 
-          {/* POINTS & CATEGORY GRID */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
               <Label className="text-xs font-black uppercase text-slate-800 ml-1">TOTAL POINTS</Label>
@@ -223,7 +215,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             </div>
           </div>
 
-          {/* ATTACHMENT SECTION - Matches Screenshot Dashed Style */}
           <div className="p-8 border-2 border-dashed rounded-3xl border-rose-50 bg-[#FFF9F9] space-y-4">
             <Label className="text-[10px] font-black uppercase tracking-widest text-[#D1432A] ml-1">INSTRUCTIONAL MATERIALS (ATTACHMENTS)</Label>
             <div className="bg-white border border-slate-100 rounded-xl p-4 flex items-center justify-between group hover:border-primary/20 transition-all">
@@ -252,7 +243,6 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             )}
           </div>
 
-          {/* LMS QUIZ BUILDER - Appears if Quiz category is selected */}
           {type === 'quiz' && (
             <div className="space-y-8 pt-8 border-t border-slate-50">
               <div className="flex items-center justify-between">
@@ -325,7 +315,7 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
           )}
         </div>
 
-        {/* FOOTER AREA - Consistent Design */}
+        {/* FOOTER AREA */}
         <div className="p-8 bg-slate-50/50 border-t border-slate-100 flex-none flex items-center justify-between px-12">
           <button 
             type="button" 
