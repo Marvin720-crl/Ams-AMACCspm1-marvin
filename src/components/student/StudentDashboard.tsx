@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -24,7 +23,8 @@ import {
   Smartphone,
   Mail,
   ShieldCheck,
-  Barcode
+  Barcode,
+  User as UserIcon
 } from 'lucide-react';
 
 import { motion } from 'framer-motion';
@@ -150,7 +150,6 @@ export default function StudentDashboard() {
       const mySubjects = subjects.filter(s => mySubjectIds.includes(s.id));
 
       if (currentView === 'home') {
-        // Today's Classes logic
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const todayDay = days[new Date().getDay()];
         const now = new Date();
@@ -203,7 +202,6 @@ export default function StudentDashboard() {
 
         setTodayClasses([...regularClasses, ...labClasses].sort((a, b) => a.time.localeCompare(b.time)));
 
-        // Upcoming Deadlines logic
         const mySubmissions = allSubmissions.filter(s => s.studentId === user.id);
         const upcoming = allClassworks
           .filter(cw => mySubjectIds.includes(cw.subjectId) && cw.status === 'published')
@@ -241,7 +239,6 @@ export default function StudentDashboard() {
 
     return (
       <div className="space-y-12 pb-24">
-        {/* TOP HEADER BAR */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
             <h2 className="text-4xl font-black text-primary tracking-tighter uppercase leading-none">
@@ -255,10 +252,11 @@ export default function StudentDashboard() {
           <div className="flex items-center gap-4 flex-wrap">
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="outline" className="h-12 px-6 rounded-full font-black uppercase text-[10px] tracking-widest gap-2 bg-white shadow-sm border-primary/5 hover:bg-primary hover:text-white transition-all">
-                  <QrCode className="h-4 w-4" />
-                  Quick ID Scan
-                </Button>
+                <button className="h-14 px-6 bg-white rounded-2xl flex items-center justify-center gap-4 shadow-xl border border-primary/5 hover:border-primary transition-all active:scale-95 group">
+                  <QrCode className="h-6 w-6 text-primary" />
+                  <div className="h-8 w-px bg-primary/10" />
+                  <Barcode className="h-6 w-6 text-primary" />
+                </button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none rounded-[2.5rem] shadow-3xl">
                 <DialogHeader className="sr-only">
@@ -266,7 +264,6 @@ export default function StudentDashboard() {
                   <DialogDescription>Student ID and QR Token</DialogDescription>
                 </DialogHeader>
                 <div className="bg-white flex flex-col h-full">
-                  {/* Red Header - Matches Screenshot */}
                   <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
                     <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden border-2 border-white/20 shrink-0 shadow-xl">
                       {user?.profilePic ? (
@@ -283,20 +280,21 @@ export default function StudentDashboard() {
                         <p className="text-xs font-bold opacity-90 uppercase tracking-widest">Program: {user?.program || 'N/A'}</p>
                       </div>
                     </div>
-                    {/* Token Card on Right */}
-                    <div className="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-2xl self-center shrink-0 border border-primary/10">
-                      <div className="flex flex-col items-center gap-1">
-                        <QRCode value={user?.id || ''} size={40} includeMargin />
-                      </div>
-                      <div className="h-10 w-px bg-primary/10" />
-                      <div className="text-primary flex items-center">
-                        <Barcode size={40} />
-                      </div>
+                  </div>
+
+                  <div className="p-8 grid grid-cols-2 gap-6">
+                    <div className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-primary/5 shadow-lg">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-primary/40 mb-4">Verification QR</p>
+                      <QRCode value={user?.id || ''} size={140} includeMargin />
+                    </div>
+                    <div className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-primary/5 shadow-lg">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-primary/40 mb-4">Asset Barcode</p>
+                      <Barcode size={80} className="text-primary" />
+                      <p className="mt-4 font-black text-xs tracking-[0.3em]">{user?.id}</p>
                     </div>
                   </div>
 
-                  {/* Metadata Grid */}
-                  <div className="p-8 grid grid-cols-2 gap-4">
+                  <div className="px-8 grid grid-cols-2 gap-4 pb-4">
                     <div className="p-5 rounded-2xl border border-primary/5 flex items-center gap-4 bg-white shadow-sm">
                       <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
                         <Mail size={20} />
@@ -317,7 +315,6 @@ export default function StudentDashboard() {
                     </div>
                   </div>
 
-                  {/* Emergency Section */}
                   <div className="px-8 pb-10 space-y-4">
                     <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Emergency Contact</h4>
                     <div className="p-8 rounded-[2rem] border border-primary/5 bg-slate-50/50 space-y-4 shadow-inner">
@@ -347,7 +344,6 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* TOP ACTION ROW */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           <ActionCard icon={Smartphone} label="My Subjects" onClick={() => setCurrentView('subjects')} />
           <ActionCard icon={ClipboardList} label="Classwork" onClick={() => setCurrentView('classwork')} />
@@ -355,7 +351,6 @@ export default function StudentDashboard() {
           <ActionCard icon={LibraryIcon} label="Library" onClick={() => setCurrentView('library')} />
         </div>
 
-        {/* TERM ENROLLMENT CTA */}
         {(unenrolledTerms.length > 0 || pendingTerms.length > 0) && (
           <div className="grid grid-cols-1 gap-8">
             {unenrolledTerms.map(term => (
@@ -389,9 +384,7 @@ export default function StudentDashboard() {
           </div>
         )}
 
-        {/* MIDDLE SECTION: SCHEDULE & DEADLINES */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-          {/* Today's Schedule (Wide) */}
           <div className="lg:col-span-2">
             <Card className="p-10 rounded-[3rem] border-none shadow-2xl bg-white space-y-10 min-h-[450px]">
               <div className="flex justify-between items-center">
@@ -438,7 +431,6 @@ export default function StudentDashboard() {
             </Card>
           </div>
 
-          {/* Upcoming Deadlines */}
           <div className="lg:col-span-1">
             <Card className="p-10 rounded-[3rem] border-none shadow-2xl bg-white space-y-10 min-h-[450px] flex flex-col">
               <div className="flex items-center gap-4">
@@ -485,7 +477,6 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* BOTTOM QUICK LINKS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card className="p-10 rounded-[3rem] border-none shadow-2xl bg-primary text-white flex justify-between items-center group cursor-pointer transition-transform active:scale-[0.98]" onClick={() => setCurrentView('view-card')}>
             <div>
