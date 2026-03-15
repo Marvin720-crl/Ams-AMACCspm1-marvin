@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -66,6 +67,7 @@ allSubjects.filter(s=>s.teacherId===user.id);
 const teacherSubjectIds =
 teacherSubjects.map(s=>s.id);
 
+// FIX: Filter requests to only show those belonging to THIS teacher's subjects
 const pendingRequests =
 allRequests
 .filter(r=>

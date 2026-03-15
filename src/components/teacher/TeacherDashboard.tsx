@@ -82,6 +82,8 @@ getTermsAction()
 const teacherSubjects =
 subjectsData.filter(s=>s.teacherId===user.id);
 
+const teacherSubjectIds = teacherSubjects.map(s => s.id);
+
 const active =
 termData.filter(t=>t.status==='active');
 
@@ -99,22 +101,24 @@ return { ...subject, studentCount };
 
 });
 
-const totalStudents =
-enrollmentsData.filter(
-e=>teacherSubjects.some(s=>s.id===e.subjectId)
-&& e.status==='approved'
-).length;
+// FIX: Count only UNIQUE student IDs to prevent doubling
+const uniqueStudentIds = new Set(
+  enrollmentsData
+    .filter(e => teacherSubjectIds.includes(e.subjectId) && e.status === 'approved')
+    .map(e => e.studentId)
+);
+const totalStudents = uniqueStudentIds.size;
 
 const pendingEnrollments =
 enrollmentsData.filter(
-e=>teacherSubjects.some(s=>s.id===e.subjectId)
-&& e.status==='pending'
+e=>teacherSubjectIds.includes(e.subjectId)
+&& e.status === 'pending'
 ).length;
 
+// FIX: Scope pending requests strictly to teacher's subjects
 const pendingRequests =
 requestsData.filter(r => {
-    const isTeacherSubject = teacherSubjects.some(s => s.id === r.subjectId);
-    return isTeacherSubject && r.status === 'pending';
+    return teacherSubjectIds.includes(r.subjectId) && r.status === 'pending';
 }).length;
 
 setSubjects(subjectsWithCounts);
