@@ -32,6 +32,8 @@ export default function TermManagement() {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [editingTerm, setEditingTerm] = useState<Term | null>(null);
     const [editTermName, setEditTermName] = useState('');
+    const [editStartDate, setEditStartDate] = useState('');
+    const [editEndDate, setEditEndDate] = useState('');
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -101,11 +103,18 @@ export default function TermManagement() {
 
     const handleUpdateTerm = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editingTerm || !editTermName.trim()) return;
+        if (!editingTerm || !editTermName.trim() || !editStartDate || !editEndDate) {
+            toast.error("Mangyaring punan ang lahat ng fields.");
+            return;
+        }
         setIsSaving(true);
         try {
-            await updateTermAction(editingTerm.id, editTermName);
-            toast.success("Term label updated.");
+            await updateTermAction(editingTerm.id, {
+                name: editTermName,
+                startDate: editStartDate,
+                endDate: editEndDate
+            });
+            toast.success("Term identity updated.");
             setIsEditDialogOpen(false);
             fetchData();
         } catch (e) {
@@ -233,6 +242,8 @@ export default function TermManagement() {
                                                 onClick={() => {
                                                     setEditingTerm(term);
                                                     setEditTermName(term.name);
+                                                    setEditStartDate(term.startDate || '');
+                                                    setEditEndDate(term.endDate || '');
                                                     setIsEditDialogOpen(true);
                                                 }}
                                             >
@@ -325,22 +336,46 @@ export default function TermManagement() {
                     <div className="bg-primary p-10 text-white">
                         <DialogHeader>
                             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Term Identity</DialogTitle>
-                            <DialogDescription className="text-white/70 font-bold text-[10px] uppercase tracking-widest mt-2">Modify the label for this academic period</DialogDescription>
+                            <DialogDescription className="text-white/70 font-bold text-[10px] uppercase tracking-widest mt-2">Update the identity and lifecycle for this academic period</DialogDescription>
                         </DialogHeader>
                     </div>
-                    <form onSubmit={handleUpdateTerm} className="p-10 space-y-8 bg-white">
+                    <form onSubmit={handleUpdateTerm} className="p-10 space-y-8 bg-white max-h-[70vh] overflow-y-auto no-scrollbar">
                         <div className="space-y-2">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Updated Label</Label>
                             <Input 
                                 value={editTermName} 
                                 onChange={e => setEditTermName(e.target.value)} 
                                 required 
-                                className="h-16 rounded-2xl border-black/5 bg-muted/10 font-bold px-8"
+                                className="h-16 rounded-2xl border-black/5 bg-muted/10 font-bold px-8 text-lg"
                             />
                         </div>
-                        <DialogFooter className="gap-3 pt-4">
-                            <DialogClose asChild><Button variant="ghost" className="h-14 rounded-2xl font-black uppercase text-xs">Cancel</Button></DialogClose>
-                            <Button type="submit" disabled={isSaving} className="h-14 px-10 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-xl">
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifecycle Start Date</Label>
+                                <Input 
+                                    type="date"
+                                    value={editStartDate}
+                                    onChange={e => setEditStartDate(e.target.value)}
+                                    required
+                                    className="h-14 rounded-xl border-black/5 bg-muted/10 font-bold"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Automatic End/Finalization Date</Label>
+                                <Input 
+                                    type="date"
+                                    value={editEndDate}
+                                    onChange={e => setEditEndDate(e.target.value)}
+                                    required
+                                    className="h-14 rounded-xl border-black/5 bg-muted/10 font-bold"
+                                />
+                            </div>
+                        </div>
+
+                        <DialogFooter className="gap-3 pt-4 flex items-center justify-between">
+                            <DialogClose asChild><button type="button" className="font-black uppercase text-xs tracking-[0.2em] text-foreground hover:text-primary transition-colors">CANCEL</button></DialogClose>
+                            <Button type="submit" disabled={isSaving} className="h-16 px-10 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-xl">
                                 {isSaving ? <Loader2 className="animate-spin" /> : "Publish Update"}
                             </Button>
                         </DialogFooter>

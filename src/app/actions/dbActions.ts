@@ -662,11 +662,12 @@ export async function addTermAction(name: string, startDate: string, endDate: st
     return newTerm;
 }
 
-export async function updateTermAction(id: string, name: string) {
+export async function updateTermAction(id: string, updates: Partial<Term>) {
     const terms = await getTermsAction();
     const index = terms.findIndex(t => t.id === id);
     if (index !== -1) {
-        terms[index].name = sanitizeInput(name);
+        const sanitized = sanitizeInput(updates);
+        terms[index] = { ...terms[index], ...sanitized };
         await writeDb('terms', terms);
         return terms[index];
     }
