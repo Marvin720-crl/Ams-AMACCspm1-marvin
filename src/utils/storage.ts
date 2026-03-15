@@ -181,6 +181,15 @@ export interface BorrowRequest {
   dueDate?: string;
 }
 
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  type: 'mcq' | 'explanation';
+  options?: string[];
+  correctAnswer?: string;
+  points: number;
+}
+
 export interface Classwork {
   id: string;
   subjectId: string;
@@ -188,6 +197,8 @@ export interface Classwork {
   title: string;
   description: string;
   type: 'quiz' | 'activity' | 'performance' | 'final_output';
+  submissionType: 'file' | 'quiz';
+  questions?: QuizQuestion[];
   attachments?: { name: string; url: string }[];
   createdAt: string;
   dueDate: string;
@@ -205,6 +216,12 @@ export interface Material {
   createdAt: string;
 }
 
+export interface QuizAnswer {
+  questionId: string;
+  value: string;
+  earnedPoints?: number;
+}
+
 export interface Submission {
   id: string;
   classworkId: string;
@@ -212,6 +229,7 @@ export interface Submission {
   submittedAt: string;
   files?: { name: string; url: string }[];
   textAnswer?: string;
+  quizAnswers?: QuizAnswer[];
   status: 'submitted' | 'late' | 'graded';
   grade?: number;
   feedback?: string;
