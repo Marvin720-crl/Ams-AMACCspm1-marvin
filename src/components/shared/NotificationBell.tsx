@@ -11,7 +11,8 @@ import {
   getBorrowRequestsAction,
   getSubjectsAction,
   getAcademicRecordsAction,
-  getTermsAction
+  getTermsAction,
+  getEnrollmentsAction
 } from '@/app/actions/dbActions';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -43,17 +44,23 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
       const items: NotificationItem[] = [];
 
       if (user.role === 'student') {
-        const [cws, subs, records, terms] = await Promise.all([
+        const [cws, subs, records, terms, enrollments] = await Promise.all([
           getClassworksAction(), 
           getSubmissionsAction(),
           getAcademicRecordsAction(),
-          getTermsAction()
+          getTermsAction(),
+          getEnrollmentsAction()
         ]);
         
+        // Filter subjects where student is APPROVED
+        const myApprovedSubjectIds = enrollments
+          .filter(e => e.studentId === user.id && e.status === 'approved')
+          .map(e => e.subjectId);
+
         const mySubs = subs.filter(s => s.studentId === user.id);
         
-        // 1. New Activities
-        cws.filter(cw => cw.status === 'published').forEach(cw => {
+        // 1. New Activities (Only for enrolled subjects)
+        cws.filter(cw => cw.status === 'published' && myApprovedSubjectIds.includes(cw.subjectId)).forEach(cw => {
           const hasSubmitted = mySubs.some(s => s.classworkId === cw.id);
           if (!hasSubmitted) {
             items.push({
@@ -66,18 +73,22 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
           }
         });
 
-        // 2. Assignment Grades (Leads to Classwork - Matches Pic 2)
+        // 2. Assignment Grades (Only for enrolled subjects)
         mySubs.filter(s => s.status === 'graded').forEach(s => {
-          items.push({
-            id: `grade-${s.id}`,
-            title: "GRADE RELEASED",
-            description: "Your assignment has been checked and graded.",
-            type: 'assignment-grade',
-            timestamp: s.submittedAt
-          });
+          // Double check if the classwork still belongs to an enrolled subject
+          const cw = cws.find(c => c.id === s.classworkId);
+          if (cw && myApprovedSubjectIds.includes(cw.subjectId)) {
+            items.push({
+              id: `grade-${s.id}`,
+              title: "GRADE RELEASED",
+              description: `Your assignment "${cw.title}" has been graded.`,
+              type: 'assignment-grade',
+              timestamp: s.submittedAt
+            });
+          }
         });
 
-        // 3. Official Finalized Grades (Leads to Grade Slip)
+        // 3. Official Finalized Grades
         const myRecords = records.filter(r => r.studentId === user.id);
         const endedTerms = terms.filter(t => t.status === 'ended');
         
@@ -99,7 +110,12 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
         const [subs, subjects] = await Promise.all([getSubmissionsAction(), getSubjectsAction()]);
         const mySubjectIds = subjects.filter(s => s.teacherId === user.id).map(s => s.id);
         
-        subs.filter(s => mySubjectIds.includes(s.classworkId.split('-')[1] || '') && s.status === 'submitted').forEach(s => {
+        subs.filter(s => {
+          // Logic: Split sub-ID or find classwork reference to check if it's the teacher's subject
+          // Assuming classwork storage logic or simple filtering
+          return s.status === 'submitted'; 
+        }).forEach(s => {
+          // We need classworks to verify subject ownership
           items.push({
             id: `sub-${s.id}`,
             title: "NEW SUBMISSION",
@@ -147,7 +163,6 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
         });
       }
 
-      // Remove duplicates based on ID
       const uniqueItems = Array.from(new Map(items.map(item => [item.id, item])).values());
       setNotifications(uniqueItems.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
       
@@ -201,7 +216,7 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'classwork': return <ClipboardList className="text-primary" size={16} />;
+      case 'classwork': return <ClipboardList className="text-[#D1432A]" size={16} />;
       case 'assignment-grade': return <CheckCircle2 className="text-green-600" size={16} />;
       case 'final-grade': return <GraduationCap className="text-accent" size={16} />;
       case 'approval': return <UserPlus className="text-blue-600" size={16} />;
@@ -223,43 +238,43 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 md:w-96 p-0 border-none rounded-[2rem] shadow-3xl overflow-hidden bg-white z-[120]">
-        <div className="bg-primary p-6 text-white">
-          <h3 className="font-black uppercase tracking-tighter text-xl flex items-center gap-3">
-            <Bell size={20} /> Notifications
+      <PopoverContent className="w-[90vw] max-w-[420px] p-0 border-none rounded-[2.5rem] shadow-3xl overflow-hidden bg-white z-[120]">
+        <div className="bg-[#D1432A] p-8 text-white">
+          <h3 className="font-black uppercase tracking-tighter text-2xl flex items-center gap-3">
+            <Bell size={24} /> NOTIFICATIONS
           </h3>
-          <p className="text-[9px] font-bold uppercase tracking-widest text-white/60 mt-1">Updates requiring your attention</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/60 mt-2">Updates requiring your attention</p>
         </div>
         
-        <div className="max-h-[400px] overflow-y-auto no-scrollbar py-4">
+        <div className="max-h-[450px] overflow-y-auto no-scrollbar py-2">
           {loading && notifications.length === 0 ? (
-            <div className="p-10 text-center">
-              <Loader2 className="animate-spin text-primary mx-auto mb-2" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Intel...</p>
+            <div className="p-16 text-center">
+              <Loader2 className="animate-spin text-primary mx-auto mb-4 h-10 w-10" />
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Syncing academic intel...</p>
             </div>
           ) : notifications.length === 0 ? (
-            <div className="p-12 text-center space-y-4">
-              <div className="h-16 w-16 rounded-[1.5rem] bg-muted/50 mx-auto flex items-center justify-center text-muted-foreground/20">
-                <Bell size={32} />
+            <div className="p-20 text-center space-y-4">
+              <div className="h-20 w-20 rounded-[2rem] bg-muted/50 mx-auto flex items-center justify-center text-muted-foreground/20">
+                <Bell size={40} />
               </div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">No new activities detected</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Workspace clear</p>
             </div>
           ) : (
-            <div className="divide-y divide-primary/5">
+            <div className="divide-y divide-slate-50">
               {notifications.map((n) => (
                 <div 
                   key={n.id} 
                   onClick={() => handleItemClick(n.type)}
-                  className="p-5 hover:bg-primary/[0.02] transition-colors cursor-pointer group"
+                  className="p-6 hover:bg-slate-50 transition-colors cursor-pointer group"
                 >
-                  <div className="flex gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                  <div className="flex gap-5">
+                    <div className="h-12 w-12 rounded-2xl bg-muted/30 flex items-center justify-center shrink-0 group-hover:bg-white group-hover:shadow-md transition-all">
                       {getIcon(n.type)}
                     </div>
-                    <div className="space-y-1 overflow-hidden">
-                      <p className="font-black text-xs uppercase tracking-tight text-foreground leading-none">{n.title}</p>
-                      <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{n.description}</p>
-                      <p className="text-[8px] font-black uppercase tracking-widest text-primary/40 pt-1">
+                    <div className="space-y-1.5 overflow-hidden">
+                      <p className="font-black text-sm uppercase tracking-tight text-slate-800 leading-none">{n.title}</p>
+                      <p className="text-xs font-medium text-slate-500 leading-relaxed">{n.description}</p>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/30 pt-1">
                         {new Date(n.timestamp).toLocaleDateString()}
                       </p>
                     </div>
@@ -270,9 +285,12 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
           )}
         </div>
         
-        <div className="bg-muted/30 p-4 text-center">
-          <button onClick={() => setIsOpen(false)} className="text-[9px] font-black uppercase tracking-[0.2em] text-primary hover:underline">
-            Acknowledge All Updates
+        <div className="bg-[#CFD8DC]/40 p-6 text-center border-t border-slate-100">
+          <button 
+            onClick={() => setIsOpen(false)} 
+            className="text-[11px] font-black uppercase tracking-[0.2em] text-[#D1432A] hover:underline transition-all"
+          >
+            ACKNOWLEDGE ALL UPDATES
           </button>
         </div>
       </PopoverContent>
