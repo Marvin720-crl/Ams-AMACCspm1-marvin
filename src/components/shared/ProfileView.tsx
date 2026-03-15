@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -35,6 +36,38 @@ import {
 } from '@/components/ui/dialog';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { Department } from '@/utils/storage';
+
+// Functional Barcode Component
+const VisualBarcode = ({ value }: { value: string }) => {
+  const bars = value.split('').map((char, i) => {
+    const height = 48;
+    const width = 4;
+    const gap = 5;
+    const x = i * (width + gap);
+    return (
+      <rect 
+        key={i} 
+        x={x} 
+        y={0} 
+        width={width} 
+        height={height} 
+        fill="#D1432A" 
+        rx={2}
+      />
+    );
+  });
+
+  return (
+    <svg 
+      width={value.length * 9} 
+      height="48" 
+      viewBox={`0 0 ${value.length * 9} 48`} 
+      className="mx-auto"
+    >
+      {bars}
+    </svg>
+  );
+};
 
 export default function ProfileView() {
   const { user, updateCurrentUser } = useAuth();
@@ -157,19 +190,21 @@ export default function ProfileView() {
                 </div>
               </div>
 
-              <div className="p-8 grid grid-cols-2 gap-6">
-                <div className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-primary/5 shadow-lg">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-primary/40 mb-4">Verification QR</p>
+              <div className="p-8 grid grid-cols-2 gap-6 bg-slate-50/50">
+                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl transition-transform hover:scale-[1.02]">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D1432A]/40 mb-6">QUICK ID SCAN</p>
                   <QRCode value={user.id} size={140} includeMargin />
                 </div>
-                <div className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-primary/5 shadow-lg">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-primary/40 mb-4">Asset Barcode</p>
-                  <Barcode size={80} className="text-primary" />
-                  <p className="mt-4 font-black text-xs tracking-[0.3em]">{user.id}</p>
+                <div className="bg-white rounded-3xl p-8 flex flex-col items-center justify-center border-2 border-primary/5 shadow-xl transition-transform hover:scale-[1.02]">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D1432A]/40 mb-6">ASSET BARCODE</p>
+                  <div className="flex items-center justify-center h-16 w-full">
+                    <VisualBarcode value={user.id} />
+                  </div>
+                  <p className="mt-6 font-black text-sm tracking-[0.4em] text-foreground">{user.id}</p>
                 </div>
               </div>
 
-              <div className="px-8 grid grid-cols-2 gap-4 pb-4">
+              <div className="px-8 grid grid-cols-2 gap-4 py-6">
                 <div className="p-5 rounded-2xl border border-primary/5 flex items-center gap-4 bg-white shadow-sm">
                   <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
                     <Mail size={20} />
