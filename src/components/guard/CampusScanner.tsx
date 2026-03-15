@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -73,7 +72,7 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10 animate-in fade-in duration-500">
+    <div className="max-w-4xl mx-auto space-y-10 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col items-center text-center relative">
         {onBack && (
           <Button 
@@ -112,8 +111,11 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
       <div className="bg-white rounded-[3rem] p-10 shadow-2xl border-primary/5 flex flex-col items-center">
         {verifying ? (
           <div className="h-64 flex flex-col items-center justify-center space-y-6">
-            <Loader2 className="animate-spin h-16 w-16 text-primary" strokeWidth={3} />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Verifying Identity...</p>
+            <div className="relative">
+              <Loader2 className="animate-spin h-20 w-20 text-primary" strokeWidth={3} />
+              <ShieldCheck className="absolute inset-0 m-auto h-8 w-8 text-primary/40" />
+            </div>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary animate-pulse">Verifying Identity...</p>
           </div>
         ) : (
           <div className="w-full max-w-md">

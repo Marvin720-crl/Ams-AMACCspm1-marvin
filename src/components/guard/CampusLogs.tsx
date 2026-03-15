@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -10,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface CampusLogsProps {
   onBack?: () => void;
@@ -42,7 +42,12 @@ export default function CampusLogs({ onBack }: CampusLogsProps) {
     log.userId.toLowerCase().includes(search.toLowerCase())
   );
 
-  if (loading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary" /></div>;
+  if (loading) return (
+    <div className="flex flex-col items-center justify-center p-32 space-y-4">
+      <Loader2 className="animate-spin h-12 w-12 text-primary" />
+      <p className="font-black uppercase text-[10px] tracking-widest text-muted-foreground">Accessing Activity Intel...</p>
+    </div>
+  );
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500 pb-24">
@@ -101,44 +106,52 @@ export default function CampusLogs({ onBack }: CampusLogsProps) {
       </div>
 
       <div className="bg-white rounded-[2.5rem] border border-primary/5 shadow-2xl overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-primary/5 border-b border-primary/5">
-            <tr>
-              <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Identity</th>
-              <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Protocol</th>
-              <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Timestamp</th>
-              <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Location</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-primary/5">
-            {filteredLogs.map(log => (
-              <tr key={log.id} className="hover:bg-primary/[0.02] transition-colors">
-                <td className="px-8 py-6">
-                  <p className="font-black text-primary uppercase tracking-tight">{log.userName}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase">{log.role} • {log.userId}</p>
-                </td>
-                <td className="px-8 py-6">
-                  <Badge className={cn(
-                    "px-4 py-1.5 rounded-full font-black text-[9px] uppercase tracking-widest border-none shadow-sm",
-                    log.type === 'entry' ? "bg-green-500 text-white" : "bg-primary text-white"
-                  )}>
-                    {log.type === 'entry' ? "CAMPUS ENTRY" : "CAMPUS EXIT"}
-                  </Badge>
-                </td>
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                    <Calendar size={14} className="text-primary/40" />
-                    {format(new Date(log.timestamp), "MMM dd, yyyy")}
-                    <span className="text-primary font-black ml-2">{format(new Date(log.timestamp), "hh:mm a")}</span>
-                  </div>
-                </td>
-                <td className="px-8 py-6">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{log.location}</p>
-                </td>
+        <div className="overflow-x-auto no-scrollbar">
+          <table className="w-full">
+            <thead className="bg-primary/5 border-b border-primary/5">
+              <tr>
+                <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Identity</th>
+                <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Protocol</th>
+                <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Timestamp</th>
+                <th className="px-8 py-6 text-left text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Location</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-primary/5">
+              {filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-20 text-center text-muted-foreground font-bold uppercase tracking-widest text-xs opacity-40">No entries recorded today</td>
+                </tr>
+              ) : (
+                filteredLogs.map(log => (
+                  <tr key={log.id} className="hover:bg-primary/[0.02] transition-colors group">
+                    <td className="px-8 py-6">
+                      <p className="font-black text-primary uppercase tracking-tight group-hover:scale-[1.01] transition-transform origin-left">{log.userName}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase">{log.role} • {log.userId}</p>
+                    </td>
+                    <td className="px-8 py-6">
+                      <Badge className={cn(
+                        "px-4 py-1.5 rounded-full font-black text-[9px] uppercase tracking-widest border-none shadow-sm",
+                        log.type === 'entry' ? "bg-green-500 text-white" : "bg-primary text-white"
+                      )}>
+                        {log.type === 'entry' ? "CAMPUS ENTRY" : "CAMPUS EXIT"}
+                      </Badge>
+                    </td>
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+                        <Calendar size={14} className="text-primary/40" />
+                        {format(new Date(log.timestamp), "MMM dd, yyyy")}
+                        <span className="text-primary font-black ml-2">{format(new Date(log.timestamp), "hh:mm a")}</span>
+                      </div>
+                    </td>
+                    <td className="px-8 py-6">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{log.location}</p>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
