@@ -26,7 +26,7 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
   const [dueDateDate, setDueDateDate] = useState('');
   const [dueDateTime, setDueDateTime] = useState('23:59');
   const [submissionType, setSubmissionType] = useState<'file' | 'quiz'>('quiz');
-  const [type, setType] = useState<'quiz' | 'activity' | 'performance' | 'final_output'>('quiz');
+  const [type, setType] = useState<'quiz' | 'activity' | 'performance' | 'final_output'>('activity');
   const [totalPoints, setTotalPoints] = useState('100');
   
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -119,30 +119,38 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-4xl rounded-[3rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
-        <div className="bg-primary p-10 text-white flex-none">
+        {/* HEADER - Matches Pic Layout */}
+        <div className="bg-primary p-12 text-white flex-none">
           <DialogHeader>
-            <DialogTitle className="text-3xl font-black uppercase tracking-tighter flex items-center gap-4">
-              <Plus className="h-8 w-8" /> CREATE ASSESSMENT
+            <DialogTitle className="text-4xl font-black uppercase tracking-tighter flex items-center gap-4">
+              <Plus className="h-10 w-10" /> CREATE ASSESSMENT
             </DialogTitle>
-            <DialogDescription className="text-white/70 font-bold uppercase text-[10px] tracking-widest mt-2">
+            <DialogDescription className="text-white/80 font-bold uppercase text-[11px] tracking-widest mt-3">
               SETUP NATIVE QUIZZES OR FILE-BASED ASSIGNMENTS
             </DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="flex-1 overflow-y-auto no-scrollbar p-10 space-y-10 bg-white">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-2">
+        {/* SCROLLABLE BODY */}
+        <div className="flex-1 overflow-y-auto no-scrollbar p-12 space-y-12 bg-white">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">ASSESSMENT TITLE *</Label>
-              <Input value={title} onChange={e => setTitle(e.target.value)} required className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10" placeholder="e.g. Midterm Quiz #1" />
+              <Input 
+                value={title} 
+                onChange={e => setTitle(e.target.value)} 
+                required 
+                className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all placeholder:text-muted-foreground/30" 
+                placeholder="e.g. Midterm Quiz #1" 
+              />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CATEGORY *</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
-                <SelectTrigger className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10">
+                <SelectTrigger className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl">
+                <SelectContent className="rounded-2xl border-primary/5 shadow-2xl">
                   <SelectItem value="activity" className="font-bold">ACTIVITY</SelectItem>
                   <SelectItem value="quiz" className="font-bold">QUIZ</SelectItem>
                   <SelectItem value="performance" className="font-bold">PERFORMANCE</SelectItem>
@@ -152,27 +160,32 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">INSTRUCTIONS (OPTIONAL)</Label>
-            <Textarea value={description} onChange={e => setDescription(e.target.value)} className="rounded-2xl p-6 border-primary/10 min-h-[100px]" placeholder="Provide guidelines for the students..." />
+            <Textarea 
+              value={description} 
+              onChange={e => setDescription(e.target.value)} 
+              className="rounded-3xl p-8 border-primary/5 bg-white shadow-inner min-h-[160px] font-medium text-base focus:ring-primary/20 transition-all" 
+              placeholder="Provide guidelines for the students..." 
+            />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-primary/5 pt-10">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">DUE DATE</Label>
-              <Input type="date" value={dueDateDate} onChange={e => setDueDateDate(e.target.value)} required className="h-12 rounded-xl border-primary/10 font-bold" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">DUE DATE</Label>
+              <Input type="date" value={dueDateDate} onChange={e => setDueDateDate(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">DUE TIME</Label>
-              <Input type="time" value={dueDateTime} onChange={e => setDueDateTime(e.target.value)} required className="h-12 rounded-xl border-primary/10 font-bold" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">DUE TIME</Label>
+              <Input type="time" value={dueDateTime} onChange={e => setDueDateTime(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">SUBMISSION MODE</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">SUBMISSION MODE</Label>
               <Select value={submissionType} onValueChange={(v: any) => setSubmissionType(v)}>
-                <SelectTrigger className="h-12 rounded-xl border-primary/10 font-bold bg-muted/10">
+                <SelectTrigger className="h-14 rounded-2xl bg-muted/10 border-none font-bold">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl">
+                <SelectContent className="rounded-2xl">
                   <SelectItem value="quiz" className="font-bold">NATIVE QUIZ (IN-APP)</SelectItem>
                   <SelectItem value="file" className="font-bold">FILE UPLOAD / PIC</SelectItem>
                 </SelectContent>
@@ -181,15 +194,15 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
           </div>
 
           {submissionType === 'quiz' ? (
-            <div className="space-y-10">
-              <div className="flex items-center justify-between border-b border-primary/5 pb-4">
+            <div className="space-y-10 border-t border-primary/5 pt-10">
+              <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xl font-black uppercase tracking-tighter text-primary">QUIZ ARCHITECTURE</h3>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">BUILD YOUR QUESTIONS BELOW</p>
                 </div>
-                <div className="bg-primary/5 px-6 py-3 rounded-2xl">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">RUNNING TOTAL</p>
-                  <p className="text-2xl font-black text-primary leading-none mt-1">
+                <div className="bg-primary/5 px-8 py-4 rounded-3xl border border-primary/10">
+                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">TOTAL WEIGHT</p>
+                  <p className="text-3xl font-black text-primary leading-none mt-1">
                     {questions.reduce((sum, q) => sum + Number(q.points), 0)} PTS
                   </p>
                 </div>
@@ -250,40 +263,45 @@ export default function CreateClassworkDialog({ subjectId, onClose, onCreated }:
                             </div>
                           ))}
                         </div>
-                        {q.correctAnswer && (
-                          <p className="text-[9px] font-black text-green-600 uppercase tracking-widest mt-2 flex items-center gap-2">
-                            <CheckCircle2 size={12} /> CORRECT ANSWER SET: {q.correctAnswer}
-                          </p>
-                        )}
                       </div>
                     )}
                   </div>
                 ))}
 
                 <Button type="button" onClick={handleAddQuestion} variant="outline" className="w-full h-20 rounded-[2.5rem] border-4 border-dashed border-primary/10 hover:bg-primary/5 hover:border-primary/30 transition-all font-black uppercase text-xs tracking-widest gap-3">
-                  <Plus className="h-6 w-6" /> ADD QUESTION
+                  <Plus className="h-6 w-6" /> ADD QUESTION BLOCK
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-8 border-t border-primary/5 pt-10">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">MAXIMUM POINTS</Label>
-                <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10 w-full md:w-48" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">MAXIMUM EVALUATION POINTS</Label>
+                <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-black text-2xl w-full md:w-48 text-center" />
               </div>
-              <div className="p-10 border-4 border-dashed rounded-[2.5rem] border-primary/5 bg-primary/[0.02] text-center">
-                <Label className="font-black uppercase text-xs tracking-widest text-primary mb-4 block">ATTACH REFERENCE FILES (OPTIONAL)</Label>
-                <Input type="file" multiple onChange={handleFileChange} className="h-auto py-2 bg-white rounded-xl shadow-sm" />
+              <div className="p-12 border-4 border-dashed rounded-[3rem] border-primary/5 bg-primary/[0.02] text-center">
+                <Label className="font-black uppercase text-sm tracking-tight text-primary mb-4 block">ATTACH REFERENCE FILES (OPTIONAL)</Label>
+                <Input type="file" multiple onChange={handleFileChange} className="h-auto py-2 bg-white rounded-xl shadow-sm cursor-pointer" />
               </div>
             </div>
           )}
         </div>
 
-        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex flex-col sm:flex-row gap-4">
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" className="flex-1 h-16 rounded-2xl font-black uppercase text-xs tracking-widest">CANCEL</Button>
-          </DialogClose>
-          <Button onClick={handleSubmit} disabled={loading} className="flex-[2] h-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.3em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95">
+        {/* FOOTER - Grey Band Styles from Pic */}
+        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex items-center justify-between px-16">
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="font-black uppercase text-sm tracking-[0.2em] text-foreground hover:text-primary transition-colors"
+          >
+            CANCEL
+          </button>
+          
+          <Button 
+            onClick={handleSubmit} 
+            disabled={loading} 
+            className="h-20 px-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black uppercase text-sm tracking-[0.2em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
+          >
             {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <Plus className="h-6 w-6" />}
             DEPLOY ASSESSMENT
           </Button>

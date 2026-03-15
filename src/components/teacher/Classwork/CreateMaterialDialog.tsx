@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -98,48 +97,48 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-3xl rounded-[3rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
+      <DialogContent className="sm:max-w-4xl rounded-[3rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
         
-        {/* HEADER SECTION - Matches Screenshot */}
-        <div className="bg-primary p-10 text-white relative flex-none">
+        {/* HEADER - Consistent with Pic Layout */}
+        <div className="bg-primary p-12 text-white relative flex-none">
             <DialogHeader>
-                <DialogTitle className="text-3xl font-black uppercase tracking-tighter flex items-center gap-4">
-                    <FileText className="h-8 w-8" /> UPLOAD LEARNING MODULE
+                <DialogTitle className="text-4xl font-black uppercase tracking-tighter flex items-center gap-4">
+                    <FileText className="h-10 w-10" /> UPLOAD LEARNING MODULE
                 </DialogTitle>
-                <DialogDescription className="text-white/70 font-bold uppercase text-[10px] tracking-widest mt-2">
+                <DialogDescription className="text-white/80 font-bold uppercase text-[11px] tracking-widest mt-3">
                     SHARE LECTURES, HANDOUTS, OR INSTRUCTIONAL GUIDES WITH YOUR STUDENTS
                 </DialogDescription>
             </DialogHeader>
         </div>
         
-        {/* SCROLLABLE CONTENT - No Scrollbar */}
-        <div className="flex-1 overflow-y-auto no-scrollbar p-10 space-y-10 bg-white">
+        {/* SCROLLABLE CONTENT */}
+        <div className="flex-1 overflow-y-auto no-scrollbar p-12 space-y-12 bg-white">
           <div className="space-y-10">
             {/* MODULE TITLE */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">MODULE IDENTIFICATION *</Label>
               <Input 
                 value={title} 
                 onChange={e => setTitle(e.target.value)} 
                 required 
-                className="h-14 rounded-2xl border-primary/10 font-bold px-6 bg-muted/10 focus:ring-primary/20" 
+                className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all placeholder:text-muted-foreground/30" 
                 placeholder="e.g. Chapter 1: Introduction to Calculus" 
               />
             </div>
 
             {/* INSTRUCTIONAL NOTES */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">INSTRUCTIONAL NOTES (OPTIONAL)</Label>
               <Textarea 
                 value={description} 
                 onChange={e => setDescription(e.target.value)} 
-                className="rounded-2xl p-6 border-primary/10 min-h-[140px] font-medium bg-white focus:ring-primary/20" 
+                className="rounded-3xl p-8 border-primary/5 bg-white shadow-inner min-h-[160px] font-medium text-base focus:ring-primary/20 transition-all" 
                 placeholder="Additional details or reading instructions..." 
               />
             </div>
 
             {/* DIGITAL ASSETS */}
-            <div className="space-y-4 p-10 border-4 border-dashed rounded-[2.5rem] border-primary/5 bg-primary/[0.02] text-center relative">
+            <div className="space-y-4 p-12 border-4 border-dashed rounded-[3rem] border-primary/5 bg-primary/[0.02] text-center relative">
               <div className="h-16 w-16 rounded-2xl bg-white shadow-xl mx-auto flex items-center justify-center text-primary mb-4 border border-primary/5">
                   <Upload />
               </div>
@@ -148,13 +147,13 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-8">PDF, PPT, DOCX, OR MEDIA FILES SUPPORTED</p>
               </div>
               
-              <div className="bg-white border rounded-xl p-4 shadow-sm">
+              <div className="bg-white border rounded-2xl p-6 shadow-sm">
                 <Input 
                   type="file" 
                   multiple 
                   onChange={handleFileChange} 
                   accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.xls,.xlsx,.ppt,.pptx"
-                  className="h-auto py-2 bg-transparent border-none shadow-none cursor-pointer" 
+                  className="h-auto py-2 bg-transparent border-none shadow-none cursor-pointer font-bold" 
                 />
               </div>
               
@@ -176,7 +175,7 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
             </div>
 
             {/* REFERENCE LINKS */}
-            <div className="space-y-6">
+            <div className="space-y-6 pt-10 border-t border-primary/5">
                 <div className="flex items-center gap-3 px-2">
                     <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><LinkIcon size={16} /></div>
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary">REFERENCE LINKS (OPTIONAL)</Label>
@@ -187,9 +186,9 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
                       placeholder="Link Name (e.g. YouTube Video)" 
                       value={newLinkName} 
                       onChange={e => setNewLinkName(e.target.value)} 
-                      className="h-14 rounded-2xl border-none bg-muted/20 px-6 font-bold" 
+                      className="h-14 rounded-2xl border-none bg-muted/20 px-6 font-bold flex-1" 
                     />
-                    <div className="flex gap-2 flex-1">
+                    <div className="flex gap-2 flex-[2]">
                         <Input 
                           placeholder="URL (https://...)" 
                           value={newLinkUrl} 
@@ -200,7 +199,7 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
                           type="button" 
                           onClick={addLink} 
                           variant="outline" 
-                          className="h-14 w-14 rounded-2xl border-primary/10 shadow-sm hover:bg-primary hover:text-white transition-all"
+                          className="h-14 w-14 rounded-2xl border-primary/10 shadow-sm hover:bg-primary hover:text-white transition-all shrink-0"
                         >
                           <Plus size={24} />
                         </Button>
@@ -230,17 +229,19 @@ export default function CreateMaterialDialog({ subjectId, onClose, onCreated }: 
           </div>
         </div>
 
-        {/* STICKY FOOTER */}
-        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex flex-col sm:flex-row gap-4">
-            <DialogClose asChild>
-              <Button type="button" variant="ghost" className="flex-1 h-16 rounded-2xl font-black uppercase text-xs tracking-widest">
-                CANCEL
-              </Button>
-            </DialogClose>
+        {/* FOOTER - Consistent with Pic Layout */}
+        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex items-center justify-between px-16">
+            <button 
+              type="button" 
+              onClick={onClose} 
+              className="font-black uppercase text-sm tracking-[0.2em] text-foreground hover:text-primary transition-colors"
+            >
+              CANCEL
+            </button>
             <Button 
               onClick={handleSubmit}
               disabled={loading} 
-              className="flex-[2] h-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.3em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
+              className="h-20 px-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.2em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
             >
               {loading ? (
                 <>

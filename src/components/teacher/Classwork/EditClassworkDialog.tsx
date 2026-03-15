@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { updateClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Save, Calendar as CalendarIcon, Clock } from 'lucide-react';
+import { Loader2, Save, Calendar as CalendarIcon, Clock, Edit3 } from 'lucide-react';
 import { Classwork } from '@/utils/storage';
 
 interface EditClassworkDialogProps {
@@ -64,86 +64,91 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-3xl rounded-[2rem]">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-primary">Edit Assignment</DialogTitle>
-          <DialogDescription className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">
-            Update the details and deadline for "{classwork.title}".
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-6 pt-4 max-h-[75vh] overflow-y-auto pr-2">
-          <div className="space-y-2">
-            <Label htmlFor="edit-title" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Title</Label>
-            <Input id="edit-title" value={title} onChange={e => setTitle(e.target.value)} required className="h-12 rounded-xl border-primary/10 font-bold" />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="edit-description" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Description (Optional)</Label>
-            <Textarea id="edit-description" value={description} onChange={e => setDescription(e.target.value)} className="rounded-xl border-primary/10 min-h-[100px]" />
-          </div>
+      <DialogContent className="sm:max-w-4xl rounded-[3rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
+        {/* HEADER - Matches requested Style */}
+        <div className="bg-primary p-12 text-white flex-none">
+          <DialogHeader>
+            <DialogTitle className="text-4xl font-black uppercase tracking-tighter flex items-center gap-4">
+              <Edit3 className="h-10 w-10" /> MODIFY ASSESSMENT
+            </DialogTitle>
+            <DialogDescription className="text-white/80 font-bold uppercase text-[11px] tracking-widest mt-3">
+              UPDATE PARAMETERS AND DEADLINES FOR YOUR ASSIGNMENT
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="edit-date" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Due Date</Label>
-              <div className="relative">
-                <CalendarIcon className="absolute left-3 top-3.5 h-5 w-5 text-primary/40 pointer-events-none" />
-                <Input 
-                  id="edit-date" 
-                  type="date" 
-                  value={dueDateDate} 
-                  onChange={e => setDueDateDate(e.target.value)} 
-                  required 
-                  className="h-12 pl-10 rounded-xl border-primary/10 font-bold"
-                />
-              </div>
+        {/* SCROLLABLE BODY */}
+        <div className="flex-1 overflow-y-auto no-scrollbar p-12 space-y-12 bg-white">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <div className="space-y-3">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">ASSESSMENT TITLE *</Label>
+              <Input 
+                value={title} 
+                onChange={e => setTitle(e.target.value)} 
+                required 
+                className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all" 
+              />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-time" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Due Time</Label>
-              <div className="relative">
-                <Clock className="absolute left-3 top-3.5 h-5 w-5 text-primary/40 pointer-events-none" />
-                <Input 
-                  id="edit-time" 
-                  type="time" 
-                  value={dueDateTime} 
-                  onChange={e => setDueDateTime(e.target.value)} 
-                  required 
-                  className="h-12 pl-10 rounded-xl border-primary/10 font-bold"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="edit-totalPoints" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Total Points</Label>
-              <Input id="edit-totalPoints" type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required min="1" className="h-12 rounded-xl border-primary/10 font-bold" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-type" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Type</Label>
+            <div className="space-y-3">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">CATEGORY *</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
-                <SelectTrigger id="edit-type" className="h-12 rounded-xl border-primary/10 font-bold">
-                  <SelectValue placeholder="Select a type" />
+                <SelectTrigger className="h-16 rounded-2xl border-none bg-muted/10 px-8 font-bold text-lg focus:ring-primary/20 transition-all">
+                  <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  <SelectItem value="activity" className="font-bold">Activity</SelectItem>
-                  <SelectItem value="quiz" className="font-bold">Quiz</SelectItem>
-                  <SelectItem value="performance" className="font-bold">Performance</SelectItem>
-                  <SelectItem value="final_output" className="font-bold">Final Output</SelectItem>
+                <SelectContent className="rounded-2xl">
+                  <SelectItem value="activity" className="font-bold">ACTIVITY</SelectItem>
+                  <SelectItem value="quiz" className="font-bold">QUIZ</SelectItem>
+                  <SelectItem value="performance" className="font-bold">PERFORMANCE</SelectItem>
+                  <SelectItem value="final_output" className="font-bold">FINAL OUTPUT</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          <DialogFooter className="gap-3 sm:gap-0 mt-4">
-            <DialogClose asChild>
-              <Button type="button" variant="ghost" className="rounded-full h-12 px-8 font-black uppercase text-[10px] tracking-widest">Cancel</Button>
-            </DialogClose>
-            <Button type="submit" disabled={loading} className="rounded-full h-12 px-10 bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 gap-2">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {loading ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </DialogFooter>
-        </form>
+          <div className="space-y-3">
+            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">INSTRUCTIONS</Label>
+            <Textarea 
+              value={description} 
+              onChange={e => setDescription(e.target.value)} 
+              className="rounded-3xl p-8 border-primary/5 bg-white shadow-inner min-h-[160px] font-medium text-base focus:ring-primary/20 transition-all" 
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-primary/5 pt-10">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">UPDATE DUE DATE</Label>
+              <Input type="date" value={dueDateDate} onChange={e => setDueDateDate(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">UPDATE DUE TIME</Label>
+              <Input type="time" value={dueDateTime} onChange={e => setDueDateTime(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-bold" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/60 ml-1">TOTAL POINTS</Label>
+              <Input type="number" value={totalPoints} onChange={e => setTotalPoints(e.target.value)} required className="h-14 rounded-2xl bg-muted/10 border-none font-black text-xl text-center" />
+            </div>
+          </div>
+        </div>
+
+        {/* FOOTER - Grey Band Styles */}
+        <div className="p-10 bg-muted/10 border-t border-primary/5 flex-none flex items-center justify-between px-16">
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="font-black uppercase text-sm tracking-[0.2em] text-foreground hover:text-primary transition-colors"
+          >
+            CANCEL
+          </button>
+          
+          <Button 
+            onClick={handleSubmit} 
+            disabled={loading} 
+            className="h-20 px-16 rounded-2xl bg-primary text-white font-black uppercase text-sm tracking-[0.2em] shadow-2xl shadow-primary/20 gap-4 transition-all active:scale-95 disabled:grayscale"
+          >
+            {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <Save className="h-6 w-6" />}
+            SAVE MODIFICATIONS
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
