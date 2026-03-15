@@ -371,6 +371,7 @@ export default function ManageUsers() {
                         <SelectItem value="teacher">Teacher</SelectItem>
                         <SelectItem value="admin">Administrator</SelectItem>
                         <SelectItem value="library_admin">Library Admin</SelectItem>
+                        <SelectItem value="guard">Guard</SelectItem>
                       </SelectContent>
 
                     </Select>
@@ -467,6 +468,7 @@ export default function ManageUsers() {
             <SelectItem value="teacher">Faculty Only</SelectItem>
             <SelectItem value="admin">Administrators</SelectItem>
             <SelectItem value="library_admin">Library Staff</SelectItem>
+            <SelectItem value="guard">Campus Guards</SelectItem>
 
           </SelectContent>
 
