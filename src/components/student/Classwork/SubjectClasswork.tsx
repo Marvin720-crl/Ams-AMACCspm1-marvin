@@ -5,11 +5,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Subject, Classwork, Submission, Material } from '@/utils/storage';
 import { getClassworksAction, getSubmissionsAction, getMaterialsAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList, Loader2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList, Loader2, Upload } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 import SubmitWorkDialog from './SubmitWorkDialog';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 interface SubjectClassworkProps {
   subject: Subject;
@@ -84,7 +85,7 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
 
                 return (
                   <div key={cw.id} className="bg-white rounded-[2.5rem] shadow-xl border border-primary/5 p-8 md:p-10 transition-all hover:shadow-2xl">
-                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+                    <div className="flex flex-col lg:flex-row lg:items-stretch lg:justify-between gap-8">
                       <div className="flex-1 space-y-6">
                         <div className="flex items-center gap-3">
                           <Badge variant="outline" className="h-7 px-4 font-black text-[9px] uppercase tracking-widest border-primary/10 bg-primary/5 text-primary">{cw.type.replace('_', ' ')}</Badge>
@@ -122,25 +123,45 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
 
                       <div className="lg:w-80 shrink-0">
                         {!submission ? (
-                          <Button 
-                            onClick={() => setSubmittingWork(cw)} 
-                            disabled={isLate}
-                            className="w-full h-20 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-[0.2em] shadow-xl shadow-primary/20 transition-all active:scale-95 disabled:grayscale"
-                          >
-                            {isLate ? 'CLOSED' : 'SUBMIT ASSET'}
-                          </Button>
+                          <div className={cn(
+                            "h-full min-h-[240px] rounded-[2.5rem] border-4 border-dashed flex flex-col items-center justify-center p-8 transition-all relative overflow-hidden group",
+                            isLate ? "border-muted bg-muted/5" : "border-primary/10 bg-primary/[0.02] hover:border-primary/30"
+                          )}>
+                            {/* Decorative Background Icon */}
+                            <div className="absolute -bottom-8 -right-8 text-primary/5 group-hover:text-primary/10 transition-colors pointer-events-none rotate-12">
+                              <Upload size={200} strokeWidth={1} />
+                            </div>
+                            
+                            {!isLate && (
+                              <div className="mb-6 h-16 w-16 rounded-[1.25rem] bg-white shadow-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform relative z-10 border border-primary/5">
+                                <Upload size={32} className="animate-bounce" />
+                              </div>
+                            )}
+
+                            <Button 
+                              onClick={() => setSubmittingWork(cw)} 
+                              disabled={isLate}
+                              className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] shadow-2xl shadow-primary/20 transition-all active:scale-95 disabled:grayscale relative z-10"
+                            >
+                              {isLate ? 'SUBMISSION CLOSED' : 'SUBMIT ASSET'}
+                            </Button>
+                            
+                            {!isLate && (
+                              <p className="mt-4 text-[8px] font-black text-primary/40 uppercase tracking-[0.4em] relative z-10">Asset Transmission Hub</p>
+                            )}
+                          </div>
                         ) : (
-                           <div className="bg-green-50 border-2 border-green-100 rounded-[2rem] p-8 text-center space-y-4">
-                              <div className="h-12 w-12 rounded-2xl bg-green-500 text-white flex items-center justify-center mx-auto shadow-lg"><CheckCircle /></div>
+                           <div className="h-full min-h-[240px] bg-green-50 border-4 border-green-100 rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center space-y-6 shadow-inner">
+                              <div className="h-20 w-20 rounded-[1.5rem] bg-green-500 text-white flex items-center justify-center mx-auto shadow-xl shadow-green-500/20 rotate-3"><CheckCircle size={40} /></div>
                               <div>
-                                <p className="font-black text-green-900 uppercase text-xs tracking-widest">TRANSMISSION OK</p>
-                                <p className="text-[9px] font-bold text-green-600 uppercase mt-1">{format(new Date(submission.submittedAt), "MMM dd, yyyy")}</p>
+                                <p className="font-black text-green-900 uppercase text-[10px] tracking-[0.2em]">TRANSMISSION SUCCESS</p>
+                                <p className="text-[11px] font-bold text-green-600 uppercase mt-1">Logged: {format(new Date(submission.submittedAt), "MMM dd, yyyy")}</p>
                               </div>
                               {submission.status === 'graded' && (
-                                <div className="pt-4 border-t border-green-100">
-                                    <p className="text-[9px] font-black uppercase text-green-600 tracking-[0.2em] mb-1">SCORE REACHED</p>
-                                    <p className="text-4xl font-black text-green-900 tracking-tighter">
-                                        {submission.grade}<span className="text-lg opacity-30">/{cw.totalPoints}</span>
+                                <div className="pt-6 border-t border-green-200 w-full">
+                                    <p className="text-[9px] font-black uppercase text-green-600 tracking-[0.3em] mb-2">VALIDATED SCORE</p>
+                                    <p className="text-5xl font-black text-green-900 tracking-tighter">
+                                        {submission.grade}<span className="text-xl opacity-30">/{cw.totalPoints}</span>
                                     </p>
                                 </div>
                               )}
