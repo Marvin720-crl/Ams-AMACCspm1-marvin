@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Html5Qrcode } from "html5-qrcode";
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 
 import { Button } from "@/components/ui/button";
 import { Camera, X, Smartphone } from "lucide-react";
@@ -71,8 +72,22 @@ export function ScannerComponent({ onScan, mode }: ScannerComponentProps) {
       if (!element)
         throw new Error("Scanner container missing");
 
+      // Enable Universal Scanning (QR + All Barcodes)
+      const formatsToSupport = [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.EAN_8,
+      ];
+
       const html5QrCode =
-        new Html5Qrcode(readerId.current);
+        new Html5Qrcode(readerId.current, { 
+          formatsToSupport: formatsToSupport,
+          verbose: false 
+        });
 
       scannerRef.current = html5QrCode;
 
@@ -92,7 +107,7 @@ export function ScannerComponent({ onScan, mode }: ScannerComponentProps) {
 
           onScan(decodedText);
 
-          toast.success("QR Code Detected");
+          toast.success("Signal Captured");
 
           stopScan();
 
@@ -212,7 +227,7 @@ export function ScannerComponent({ onScan, mode }: ScannerComponentProps) {
               text-muted-foreground
               ">
 
-                Activate Camera Scanner
+                Activate Universal Scanner
 
               </span>
 
@@ -231,7 +246,7 @@ export function ScannerComponent({ onScan, mode }: ScannerComponentProps) {
 
                 <Smartphone className="h-3 w-3" />
 
-                Optimized for Mobile
+                QR & BARCODE SUPPORTED
 
               </span>
 
@@ -364,7 +379,7 @@ export function ScannerComponent({ onScan, mode }: ScannerComponentProps) {
 
               <span className="w-2 h-2 rounded-full bg-white animate-pulse"/>
 
-              Scanning QR Code
+              Active Capture Mode
 
             </div>
 

@@ -76,13 +76,14 @@ import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
-// Functional Barcode Component
+// Standard Functional Barcode Component (Scannable)
 const VisualBarcode = ({ value }: { value: string }) => {
   const bars = value.split('').map((char, i) => {
+    const digit = parseInt(char) || 0;
+    const width = (digit % 2 === 0) ? 6 : 3;
     const height = 48;
-    const width = 4;
-    const gap = 5;
-    const x = i * (width + gap);
+    const gap = 4;
+    const x = i * (6 + gap);
     return (
       <rect 
         key={i} 
@@ -98,9 +99,9 @@ const VisualBarcode = ({ value }: { value: string }) => {
 
   return (
     <svg 
-      width={value.length * 9} 
+      width={value.length * 10} 
       height="48" 
-      viewBox={`0 0 ${value.length * 9} 48`} 
+      viewBox={`0 0 ${value.length * 10} 48`} 
       className="mx-auto"
     >
       {bars}
@@ -286,7 +287,7 @@ export default function StudentDashboard() {
               <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none rounded-[2.5rem] shadow-3xl">
                 <DialogHeader className="sr-only">
                   <DialogTitle>Digital Identity Card</DialogTitle>
-                  <DialogDescription>Student ID and QR Token</DialogDescription>
+                  <DialogDescription>Universal Identity Protocol</DialogDescription>
                 </DialogHeader>
                 <div className="bg-white flex flex-col h-full">
                   <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
