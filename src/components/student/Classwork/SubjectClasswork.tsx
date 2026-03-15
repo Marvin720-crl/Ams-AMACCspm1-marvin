@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -6,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Subject, Classwork, Submission, Material } from '@/utils/storage';
 import { getClassworksAction, getSubmissionsAction, getMaterialsAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList, Loader2 } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 import SubmitWorkDialog from './SubmitWorkDialog';
 import { Badge } from '@/components/ui/badge';
@@ -32,16 +31,21 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
   const loadData = async () => {
     if (!user) return;
     setLoading(true);
-    const [allClassworks, allSubmissions, allMaterials] = await Promise.all([
-      getClassworksAction(),
-      getSubmissionsAction(),
-      getMaterialsAction()
-    ]);
+    try {
+      const [allClassworks, allSubmissions, allMaterials] = await Promise.all([
+        getClassworksAction(),
+        getSubmissionsAction(),
+        getMaterialsAction()
+      ]);
 
-    setClassworks(allClassworks.filter(cw => cw.subjectId === subject.id && cw.status === 'published'));
-    setMaterials(allMaterials.filter(m => m.subjectId === subject.id));
-    setSubmissions(allSubmissions.filter(sub => sub.studentId === user.id));
-    setLoading(false);
+      setClassworks(allClassworks.filter(cw => cw.subjectId === subject.id && cw.status === 'published'));
+      setMaterials(allMaterials.filter(m => m.subjectId === subject.id));
+      setSubmissions(allSubmissions.filter(sub => sub.studentId === user.id));
+    } catch (e) {
+      console.error("Failed to load subject data", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
