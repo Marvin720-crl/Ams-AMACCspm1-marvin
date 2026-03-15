@@ -39,11 +39,9 @@ import { Department } from '@/utils/storage';
 
 // Standard Functional Barcode Component (Scannable)
 const VisualBarcode = ({ value }: { value: string }) => {
-  // Simple scannable-ish barcode logic for demonstration
-  // Generates 11 thick/thin bars based on USN digits
   const bars = value.split('').map((char, i) => {
     const digit = parseInt(char) || 0;
-    const width = (digit % 2 === 0) ? 6 : 3; // Alternate widths for scannability
+    const width = (digit % 2 === 0) ? 6 : 3;
     const height = 48;
     const gap = 4;
     const x = i * (6 + gap);
@@ -174,7 +172,7 @@ export default function ProfileView() {
               <DialogTitle>Digital Identity Card</DialogTitle>
               <DialogDescription>Universal Identity Protocol</DialogDescription>
             </DialogHeader>
-            <div className="bg-white flex flex-col h-full">
+            <div className="bg-white flex flex-col h-full overflow-y-auto no-scrollbar max-h-[90vh]">
               <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
                 <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden border-2 border-white/20 shrink-0 shadow-xl">
                   {formData.profilePic ? (

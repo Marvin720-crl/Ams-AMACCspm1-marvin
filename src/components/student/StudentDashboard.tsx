@@ -289,7 +289,7 @@ export default function StudentDashboard() {
                   <DialogTitle>Digital Identity Card</DialogTitle>
                   <DialogDescription>Universal Identity Protocol</DialogDescription>
                 </DialogHeader>
-                <div className="bg-white flex flex-col h-full">
+                <div className="bg-white flex flex-col h-full overflow-y-auto no-scrollbar max-h-[90vh]">
                   <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
                     <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden border-2 border-white/20 shrink-0 shadow-xl">
                       {user?.profilePic ? (
