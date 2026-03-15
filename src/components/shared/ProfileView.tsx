@@ -20,20 +20,19 @@ import {
   Loader2,
   QrCode,
   User as UserIcon,
-  X,
-  School,
-  Briefcase
+  Mail,
+  ShieldCheck,
+  Barcode
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { updateUserAction } from '@/app/actions/dbActions';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose
+  DialogDescription
 } from '@/components/ui/dialog';
 import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { Department } from '@/utils/storage';
@@ -165,26 +164,80 @@ export default function ProfileView() {
                   Display Digital ID
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-md rounded-[3rem] p-0 overflow-hidden border-none shadow-2xl">
-                <div className="bg-white p-10 flex flex-col items-center text-center relative">
-                  <div className="space-y-1 mb-10">
-                    <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-foreground">Identity QR Code</DialogTitle>
-                    <DialogDescription className="font-bold text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Present for Campus Entry & Services</DialogDescription>
+              <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none rounded-[2.5rem] shadow-3xl">
+                <DialogHeader className="sr-only">
+                  <DialogTitle>Digital Identity Card</DialogTitle>
+                  <DialogDescription>Student ID and QR Token</DialogDescription>
+                </DialogHeader>
+                <div className="bg-white flex flex-col h-full">
+                  {/* Red Header - Matches Screenshot */}
+                  <div className="bg-primary p-8 text-white flex items-start gap-6 relative">
+                    <div className="w-24 h-24 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden border-2 border-white/20 shrink-0 shadow-xl">
+                      {formData.profilePic ? (
+                        <img src={formData.profilePic} alt="profile" className="w-full h-full object-cover" />
+                      ) : (
+                        <UserIcon size={48} />
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-1 mt-1">
+                      <h3 className="text-2xl font-black uppercase tracking-tight leading-tight leading-none">{user.name}</h3>
+                      <div className="space-y-0.5 pt-2">
+                        <p className="text-xs font-bold opacity-90 uppercase tracking-widest">ID: {user.id}</p>
+                        <p className="text-xs font-bold opacity-90 uppercase tracking-widest">Year: {user.year || 'N/A'}</p>
+                        <p className="text-xs font-bold opacity-90 uppercase tracking-widest">Program: {user.program || 'N/A'}</p>
+                      </div>
+                    </div>
+                    {/* Token Card on Right */}
+                    <div className="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-2xl self-center shrink-0 border border-primary/10">
+                      <div className="flex flex-col items-center gap-1">
+                        <QRCode value={user.id} size={40} includeMargin />
+                      </div>
+                      <div className="h-10 w-px bg-primary/10" />
+                      <div className="text-primary flex items-center">
+                        <Barcode size={40} />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="p-10 bg-white rounded-[2.5rem] border-2 border-primary/5 shadow-2xl shadow-primary/5 mb-8">
-                    <QRCode 
-                      value={user.id} 
-                      size={240} 
-                      includeMargin 
-                      level="H" 
-                    />
+                  {/* Metadata Grid */}
+                  <div className="p-8 grid grid-cols-2 gap-4">
+                    <div className="p-5 rounded-2xl border border-primary/5 flex items-center gap-4 bg-white shadow-sm">
+                      <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
+                        <Mail size={20} />
+                      </div>
+                      <div className="overflow-hidden">
+                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">Email</p>
+                        <p className="text-xs font-black truncate text-primary">{user.email}</p>
+                      </div>
+                    </div>
+                    <div className="p-5 rounded-2xl border border-green-100 flex items-center gap-4 bg-green-50/30 shadow-sm">
+                      <div className="h-10 w-10 rounded-xl bg-green-100 flex items-center justify-center text-green-600">
+                        <ShieldCheck size={20} />
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">Status</p>
+                        <p className="text-xs font-black text-green-600 uppercase tracking-tighter">Verified Active</p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <p className="font-black text-lg text-primary uppercase tracking-tight">{user.name}</p>
-                    <p className="font-bold text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{user.id}</p>
-                    <p className="font-black text-[9px] uppercase text-primary/60 mt-1">{formData.department?.toUpperCase()} DEPARTMENT</p>
+                  {/* Emergency Section */}
+                  <div className="px-8 pb-10 space-y-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Emergency Contact</h4>
+                    <div className="p-8 rounded-[2rem] border border-primary/5 bg-slate-50/50 space-y-4 shadow-inner">
+                      <div className="grid grid-cols-[80px_1fr] items-center gap-2">
+                        <span className="font-black text-muted-foreground uppercase text-[10px] tracking-widest">Name:</span>
+                        <span className="font-bold text-sm text-foreground uppercase truncate">{formData.emergencyContactName || 'N/A'}</span>
+                      </div>
+                      <div className="grid grid-cols-[80px_1fr] items-center gap-2">
+                        <span className="font-black text-muted-foreground uppercase text-[10px] tracking-widest">Address:</span>
+                        <span className="font-bold text-sm text-foreground uppercase truncate">{formData.emergencyContactAddress || 'N/A'}</span>
+                      </div>
+                      <div className="grid grid-cols-[80px_1fr] items-center gap-2">
+                        <span className="font-black text-muted-foreground uppercase text-[10px] tracking-widest">Tel. No:</span>
+                        <span className="font-bold text-sm text-foreground">{formData.emergencyContactPhone || 'N/A'}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </DialogContent>
