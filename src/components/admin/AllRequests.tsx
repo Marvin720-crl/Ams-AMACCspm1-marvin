@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -9,6 +10,7 @@ import {
   Search,
   Download,
   Loader2,
+  CheckCircle2,
 } from "lucide-react";
 
 import {
@@ -108,14 +110,40 @@ export default function AllRequests() {
     status: "approved" | "declined"
   ) => {
     try {
-      await updateLabRequestAction(request.id, { status });
-
       if (status === "approved") {
+        // DETERMINE STATUS (PRESENT VS LATE)
+        let attendanceStatus: 'present' | 'late' = 'present';
+        const subject = subjects.find(s => s.id === request.subjectId);
+
+        if (subject && subject.id !== 'personal_use' && subject.id !== 'exam') {
+            const requestDate = new Date(request.startTime);
+            const dayName = requestDate.toLocaleDateString('en-US', { weekday: 'long' });
+            const schedule = subject.schedules?.find(s => s.day === dayName);
+
+            if (schedule && schedule.startTime) {
+                const reqTimePart = request.startTime.split('T')[1];
+                if (reqTimePart) {
+                    const [reqH, reqM] = reqTimePart.split(':').map(Number);
+                    const [schH, schM] = schedule.startTime.split(':').map(Number);
+                    
+                    const reqTotalMins = reqH * 60 + reqM;
+                    const schTotalMins = schH * 60 + schM;
+                    
+                    // Threshold: 10 mins
+                    if (reqTotalMins > schTotalMins + 10) {
+                        attendanceStatus = 'late';
+                    }
+                }
+            }
+        }
+
+        await updateLabRequestAction(request.id, { status });
+
         const attendanceEntry = {
           studentId: request.studentId,
           subjectId: request.subjectId,
           date: new Date(request.startTime).toISOString(),
-          status: "present" as const,
+          status: attendanceStatus,
           timeIn: new Date(request.startTime).toLocaleTimeString(
             "en-US",
             { hour12: false }
@@ -128,8 +156,9 @@ export default function AllRequests() {
 
         await addAttendanceAction(attendanceEntry);
 
-        toast.success("Request approved and session created!");
+        toast.success(`Request approved! Student marked as ${attendanceStatus.toUpperCase()}.`);
       } else {
+        await updateLabRequestAction(request.id, { status });
         toast.info("Request declined.");
       }
 
@@ -313,7 +342,7 @@ export default function AllRequests() {
             {loading && (
               <tr>
                 <td colSpan={6} className="text-center p-8">
-                  <Loader2 className="animate-spin mx-auto" />
+                  <Loader2 className="animate-spin mx-auto h-8 w-8 text-primary" />
                 </td>
               </tr>
             )}
@@ -350,7 +379,7 @@ export default function AllRequests() {
 
                   <td className="px-4 py-4">
                     <span
-                      className={`px-3 py-1 rounded-full text-sm ${getStatusBadge(
+                      className={`px-3 py-1 rounded-full text-sm capitalize ${getStatusBadge(
                         request.status
                       )}`}
                     >
@@ -371,7 +400,7 @@ export default function AllRequests() {
                             handleUpdateRequest(request, "approved")
                           }
                         >
-                          <CheckCircle className="h-4 w-4 text-green-600" />
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
 
                         <Button
