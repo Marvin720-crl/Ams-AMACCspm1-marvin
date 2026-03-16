@@ -258,11 +258,11 @@ const handleSaveWeights = async ()=>{
 if(!weights) return;
 
 const total =
-weights.attendance +
-weights.activities +
-weights.quizzes +
-weights.performance +
-weights.finalOutput;
+(weights.attendance || 0) +
+(weights.activities || 0) +
+(weights.quizzes || 0) +
+(weights.performance || 0) +
+(weights.finalOutput || 0);
 
 if(total!==100){
 
@@ -298,15 +298,15 @@ if(!weights) return 0;
 
 const total = (
 
-(student.attendanceScore * (weights.attendance/100)) +
+(student.attendanceScore * ((weights.attendance || 0)/100)) +
 
-(student.activityScore * (weights.activities/100)) +
+(student.activityScore * ((weights.activities || 0)/100)) +
 
-(student.quizScore * (weights.quizzes/100)) +
+(student.quizScore * ((weights.quizzes || 0)/100)) +
 
-(student.performanceScore * (weights.performance/100)) +
+(student.performanceScore * ((weights.performance || 0)/100)) +
 
-(student.finalOutputScore * (weights.finalOutput/100))
+(student.finalOutputScore * ((weights.finalOutput || 0)/100))
 
 );
 
@@ -456,27 +456,27 @@ Define grading system for {selectedSubject?.name}
 
     <div className="space-y-2">
         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Attendance</Label>
-        <Input type="number" value={weights.attendance} onChange={(e)=>setWeights({...weights, attendance: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+        <Input type="number" value={weights.attendance ?? ''} onChange={(e)=>setWeights({...weights, attendance: parseInt(e.target.value) || 0} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
     </div>
 
     <div className="space-y-2">
         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Activities</Label>
-        <Input type="number" value={weights.activities} onChange={(e)=>setWeights({...weights, activities: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+        <Input type="number" value={weights.activities ?? ''} onChange={(e)=>setWeights({...weights, activities: parseInt(e.target.value) || 0} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
     </div>
 
     <div className="space-y-2">
         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Quizzes</Label>
-        <Input type="number" value={weights.quizzes} onChange={(e)=>setWeights({...weights, quizzes: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+        <Input type="number" value={weights.quizzes ?? ''} onChange={(e)=>setWeights({...weights, quizzes: parseInt(e.target.value) || 0} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
     </div>
 
     <div className="space-y-2">
         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Performance</Label>
-        <Input type="number" value={weights.performance} onChange={(e)=>setWeights({...weights, performance: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+        <Input type="number" value={weights.performance ?? ''} onChange={(e)=>setWeights({...weights, performance: parseInt(e.target.value) || 0} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
     </div>
 
     <div className="space-y-2">
         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">FinalOutput</Label>
-        <Input type="number" value={weights.finalOutput} onChange={(e)=>setWeights({...weights, finalOutput: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+        <Input type="number" value={weights.finalOutput ?? ''} onChange={(e)=>setWeights({...weights, finalOutput: parseInt(e.target.value) || 0} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
     </div>
 
     </div>
@@ -491,16 +491,16 @@ Define grading system for {selectedSubject?.name}
             <div className="space-y-3">
                 <Label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">LATE MULTIPLIER (%)</Label>
                 <div className="flex items-center gap-4">
-                    <Input type="number" min="0" max="100" value={weights.lateMultiplier} onChange={(e)=>setWeights({...weights, lateMultiplier: parseInt(e.target.value)} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
-                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.lateMultiplier}%</span> ng Attendance point kung sila ay mamarkahan bilang "Late".</p>
+                    <Input type="number" min="0" max="100" value={weights.lateMultiplier ?? ''} onChange={(e)=>setWeights({...weights, lateMultiplier: parseInt(e.target.value) || 0} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
+                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.lateMultiplier ?? 0}%</span> ng Attendance point kung sila ay mamarkahan bilang "Late".</p>
                 </div>
             </div>
 
             <div className="space-y-3">
                 <Label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">ABSENT MULTIPLIER (%)</Label>
                 <div className="flex items-center gap-4">
-                    <Input type="number" min="0" max="100" value={weights.absentMultiplier} onChange={(e)=>setWeights({...weights, absentMultiplier: parseInt(e.target.value)} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
-                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.absentMultiplier}%</span> kung sila ay "Absent" (karaniwang 0).</p>
+                    <Input type="number" min="0" max="100" value={weights.absentMultiplier ?? ''} onChange={(e)=>setWeights({...weights, absentMultiplier: parseInt(e.target.value) || 0} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
+                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.absentMultiplier ?? 0}%</span> kung sila ay "Absent" (karaniwang 0).</p>
                 </div>
             </div>
         </div>
