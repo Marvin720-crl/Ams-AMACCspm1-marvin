@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -81,7 +80,7 @@ export default function AnnouncementPopup() {
                     <div className="absolute -top-10 -right-10 opacity-10 rotate-12 pointer-events-none">
                         <Megaphone size={200} />
                     </div>
-                    <div className="absolute -bottom-10 -left-10 opacity-5 pointer-events-none">
+                    <div className="absolute -bottom-10 -left-10 opacity-5 pointer-none pointer-events-none">
                         <ShieldCheck size={150} />
                     </div>
 
@@ -105,7 +104,8 @@ export default function AnnouncementPopup() {
                 </div>
 
                 <div className="p-12 space-y-8 bg-white">
-                    <div className="bg-muted/20 p-8 rounded-[2rem] border-2 border-primary/5">
+                    {/* Scrollable Message Area */}
+                    <div className="bg-muted/20 p-8 rounded-[2rem] border-2 border-primary/5 max-h-[400px] overflow-y-auto no-scrollbar shadow-inner">
                         <p className="text-lg font-bold text-slate-700 leading-relaxed whitespace-pre-wrap italic">
                             "{activeAnn.message}"
                         </p>
