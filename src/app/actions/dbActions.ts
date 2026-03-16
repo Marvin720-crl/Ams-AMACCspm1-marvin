@@ -5,6 +5,7 @@ import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFil
 import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog, Announcement } from '@/utils/storage';
 import fs from 'fs/promises';
 import path from 'path';
+import { sendClassworkNotificationEmail, sendSubmissionNotificationEmail } from './authActions';
 
 const SECURITY_LIMITS = {
     MAX_TEXT_LENGTH: 50000, 
@@ -539,7 +540,7 @@ export async function addClassworkAction(classwork: Omit<Classwork, 'id' | 'crea
             if (url) attachments.push({ name: file.name, url });
         }
     }
-    const newClasswork = {
+    const newClasswork: Classwork = {
         ...sanitizeInput(classwork, classwork.teacherId),
         id,
         createdAt: new Date().toISOString(),
@@ -548,6 +549,34 @@ export async function addClassworkAction(classwork: Omit<Classwork, 'id' | 'crea
     delete (newClasswork as any).attachmentFiles;
     classworks.push(newClasswork);
     await writeDb('classworks', classworks);
+
+    // Notification: Get enrolled student emails
+    try {
+        const [enrollments, users, subjects] = await Promise.all([
+            getEnrollmentsAction(),
+            getUsersAction(),
+            getSubjectsAction()
+        ]);
+        const subject = subjects.find(s => s.id === classwork.subjectId);
+        const subjectName = subject?.name || 'Academic Class';
+        
+        const enrolledStudentIds = enrollments
+            .filter(e => e.subjectId === classwork.subjectId && e.status === 'approved')
+            .map(e => e.studentId);
+            
+        const emails = users
+            .filter(u => enrolledStudentIds.includes(u.id))
+            .map(u => u.email)
+            .filter(email => !!email);
+
+        if (emails.length > 0) {
+            // Trigger email send (non-blocking)
+            sendClassworkNotificationEmail(emails, subjectName, newClasswork);
+        }
+    } catch (e) {
+        console.error("Failed to trigger classwork email notification:", e);
+    }
+
     return newClasswork;
 }
 
@@ -587,7 +616,7 @@ export async function addSubmissionAction(submission: Omit<Submission, 'id' | 's
             if (url) files.push({ name: file.name, url });
         }
     }
-    const newSubmission = {
+    const newSubmission: Submission = {
         ...sanitizeInput(submission, submission.studentId),
         id,
         submittedAt: new Date().toISOString(),
@@ -596,6 +625,24 @@ export async function addSubmissionAction(submission: Omit<Submission, 'id' | 's
     delete (newSubmission as any).submissionFiles;
     submissions.push(newSubmission);
     await writeDb('submissions', submissions);
+
+    // Notification: Alert the teacher
+    try {
+        const [classworks, users] = await Promise.all([
+            getClassworksAction(),
+            getUsersAction()
+        ]);
+        const cw = classworks.find(c => c.id === submission.classworkId);
+        const student = users.find(u => u.id === submission.studentId);
+        const teacher = users.find(u => u.id === cw?.teacherId);
+
+        if (teacher?.email && student && cw) {
+            sendSubmissionNotificationEmail(teacher.email, student.name, cw.title);
+        }
+    } catch (e) {
+        console.error("Failed to trigger submission email notification:", e);
+    }
+
     return newSubmission;
 }
 
