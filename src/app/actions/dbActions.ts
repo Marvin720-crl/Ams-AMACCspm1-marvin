@@ -2,7 +2,7 @@
 'use server'
 
 import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFile, saveChatFile } from '@/lib/db';
-import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog } from '@/utils/storage';
+import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog, Announcement } from '@/utils/storage';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -92,6 +92,44 @@ async function checkSecurity(userId?: string) {
     const user = users.find(u => u.id === userId);
     if (user?.isBanned) {
         throw new Error('SECURITY_BREACH: ACCOUNT_BANNED');
+    }
+}
+
+export async function getAnnouncementsAction(): Promise<Announcement[]> {
+    return await readDb('announcements');
+}
+
+export async function addAnnouncementAction(data: Omit<Announcement, 'id' | 'createdAt' | 'active' | 'dismissedBy'>) {
+    const ann = await getAnnouncementsAction();
+    const newAnn: Announcement = {
+        ...sanitizeInput(data),
+        id: `ANN-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        active: true,
+        dismissedBy: []
+    };
+    ann.unshift(newAnn);
+    await writeDb('announcements', ann);
+    return newAnn;
+}
+
+export async function dismissAnnouncementAction(annId: string, userId: string) {
+    const ann = await getAnnouncementsAction();
+    const idx = ann.findIndex(a => a.id === annId);
+    if (idx !== -1) {
+        if (!ann[idx].dismissedBy.includes(userId)) {
+            ann[idx].dismissedBy.push(userId);
+            await writeDb('announcements', ann);
+        }
+    }
+}
+
+export async function deactivateAnnouncementAction(annId: string) {
+    const ann = await getAnnouncementsAction();
+    const idx = ann.findIndex(a => a.id === annId);
+    if (idx !== -1) {
+        ann[idx].active = false;
+        await writeDb('announcements', ann);
     }
 }
 
@@ -802,19 +840,19 @@ export async function endTermAction(termId: string) {
         
         // Cleanup Submissions folders
         for (const subId of deletedSubIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'submissions', subId), { recursive: true, force: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'submissions', subId), { recursive: true, format: true }).catch(() => {});
         }
         
         // Cleanup Classwork and Materials folders
         for (const cwId of deletedCwIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'classwork', cwId), { recursive: true, force: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', cwId), { recursive: true, format: true }).catch(() => {});
         }
         for (const matId of deletedMatIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'classwork', matId), { recursive: true, force: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', matId), { recursive: true, format: true }).catch(() => {});
         }
         
         // Total Communication Wipe (DMs and Group Chats Assets)
-        await fs.rm(path.join(UPLOADS_BASE, 'chat'), { recursive: true, force: true }).catch(() => {});
+        await fs.rm(path.join(UPLOADS_BASE, 'chat'), { recursive: true, format: true }).catch(() => {});
         await fs.mkdir(path.join(UPLOADS_BASE, 'chat'), { recursive: true }).catch(() => {});
     } catch (fsError) {
         console.error("FS Cleanup Error during end term:", fsError);

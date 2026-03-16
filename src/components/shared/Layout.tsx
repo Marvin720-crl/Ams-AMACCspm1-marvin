@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -12,6 +13,7 @@ import ChatContainer from '../Chat/ChatContainer';
 import { cn } from '@/lib/utils';
 import UserGuide from './UserGuide';
 import NotificationBell from './NotificationBell';
+import AnnouncementPopup from './AnnouncementPopup';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -98,6 +100,9 @@ export default function Layout({ children, currentView, onNavigate }: LayoutProp
 
   return (
     <div className="min-h-screen bg-secondary flex flex-col">
+      {/* Global Announcement Listener */}
+      <AnnouncementPopup />
+
       <header 
         style={{ backgroundColor: 'hsl(var(--header))' }}
         className="text-white h-28 flex items-center justify-between px-4 md:px-8 sticky top-0 z-50 shadow-xl print:hidden"

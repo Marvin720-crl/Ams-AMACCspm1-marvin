@@ -48,6 +48,18 @@ export interface User {
   banReason?: string;
 }
 
+export interface Announcement {
+  id: string;
+  senderId: string;
+  title: string;
+  message: string;
+  targetType: 'all' | 'students' | 'teachers' | 'specific';
+  targetUserId?: string;
+  createdAt: string;
+  active: boolean;
+  dismissedBy: string[]; // List of user IDs who acknowledged the pop-up
+}
+
 export interface Schedule {
   day: string;
   startTime: string;
@@ -181,15 +193,6 @@ export interface BorrowRequest {
   requestedAt: string;
   status: 'pending' | 'approved' | 'declined';
   dueDate?: string;
-}
-
-export interface QuizQuestion {
-  id: string;
-  text: string;
-  type: 'mcq' | 'explanation';
-  options?: string[];
-  correctAnswer?: string;
-  points: number;
 }
 
 export interface Classwork {

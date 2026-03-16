@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../shared/Layout';
 import { useAuth } from '../../contexts/AuthContext';
-import { Users, Calendar, Monitor, User, BookOpen, School, ClipboardList, ShieldAlert, Palette, Clock } from 'lucide-react';
+import { Users, Calendar, Monitor, User, BookOpen, School, ClipboardList, ShieldAlert, Palette, Clock, Megaphone } from 'lucide-react';
 import ManageUsers from './ManageUsers';
 import AllRequests from './AllRequests';
 import AttendanceReports from './AttendanceReports';
@@ -15,6 +15,7 @@ import TermManagement from './TermManagement';
 import SecurityCenter from './SecurityCenter';
 import ThemeCustomizer from './ThemeCustomizer';
 import ProfileView from '../shared/ProfileView';
+import SystemAnnouncements from './SystemAnnouncements';
 import { getUsersAction, getEnrollmentsAction, getLabRequestsAction, getTermsAction } from '@/app/actions/dbActions';
 
 function StatCard({ icon, label, value, onClick, highlight }: any) {
@@ -98,13 +99,22 @@ export default function AdminDashboard() {
           <h2 className="text-4xl font-black text-primary tracking-tighter uppercase leading-none">System Control</h2>
           <p className="text-muted-foreground font-bold text-[10px] tracking-[0.2em] mt-2 uppercase">Root Management v1.0</p>
         </div>
-        <button 
-          onClick={() => setCurrentView('design')}
-          className="h-14 px-8 bg-white border-2 border-primary/10 rounded-2xl flex items-center gap-3 shadow-xl hover:border-primary transition-all active:scale-95 group"
-        >
-          <Palette className="h-5 w-5 text-primary group-hover:animate-spin" />
-          <span className="font-black uppercase text-[10px] tracking-widest text-primary">Open Design Lab</span>
-        </button>
+        <div className="flex gap-3">
+          <button 
+            onClick={() => setCurrentView('announcements')}
+            className="h-14 px-8 bg-white border-2 border-primary/10 rounded-2xl flex items-center gap-3 shadow-xl hover:border-primary transition-all active:scale-95 group"
+          >
+            <Megaphone className="h-5 w-5 text-primary" />
+            <span className="font-black uppercase text-[10px] tracking-widest text-primary">Broadcast Hub</span>
+          </button>
+          <button 
+            onClick={() => setCurrentView('design')}
+            className="h-14 px-8 bg-white border-2 border-primary/10 rounded-2xl flex items-center gap-3 shadow-xl hover:border-primary transition-all active:scale-95 group"
+          >
+            <Palette className="h-5 w-5 text-primary group-hover:animate-spin" />
+            <span className="font-black uppercase text-[10px] tracking-widest text-primary">Open Design Lab</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -161,6 +171,7 @@ export default function AdminDashboard() {
       case 'audit': return <AuditLog />;
       case 'settings': return <SystemSettings />;
       case 'design': return <ThemeCustomizer />;
+      case 'announcements': return <SystemAnnouncements />;
       case 'profile': return <ProfileView onBack={() => setCurrentView('home')} />;
       default: return renderHome();
     }
