@@ -119,13 +119,13 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
           </div>
         ) : (
           <div className="w-full max-w-md">
-            <ScannerComponent onScan={handleScan} mode={scanMode} />
+            <ScannerComponent onScan={handleScan} mode={scanMode === 'entry' ? 'in' : 'out'} />
           </div>
         )}
       </div>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none rounded-[2.5rem] shadow-3xl bg-white">
+        <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none rounded-[2.5rem] shadow-3xl bg-white no-scrollbar">
           <DialogHeader className="sr-only">
             <DialogTitle>Verification Result</DialogTitle>
             <DialogDescription>Student Identity Verification</DialogDescription>
