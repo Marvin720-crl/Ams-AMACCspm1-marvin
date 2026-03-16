@@ -318,7 +318,7 @@ const renderContent = ()=>{
 if(selectedSubject)
 return(
 <SubjectDetails
-subject={subject}
+subject={selectedSubject}
 onBack={()=>{
 setSelectedSubject(null);
 loadDashboard();
