@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -56,7 +55,8 @@ import {
   Term,
   TermEnrollment,
   Classwork as ClassworkType,
-  Submission
+  Submission,
+  Subject
 } from '@/utils/storage';
 
 import { Button } from '@/components/ui/button';
@@ -135,6 +135,21 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
 
   const userId = user?.id;
+
+  // Deep Linking Effect
+  useEffect(() => {
+    const signal = localStorage.getItem('notif_deep_link');
+    if (signal && user?.role === 'student') {
+      try {
+        const { type } = JSON.parse(signal);
+        if (type === 'classwork' || type === 'assignment-grade') {
+          setCurrentView('classwork');
+        }
+      } catch (e) {
+        console.error("Deep link signal error", e);
+      }
+    }
+  }, [currentView, user?.role]);
 
   useEffect(() => {
     if (userId) loadData();

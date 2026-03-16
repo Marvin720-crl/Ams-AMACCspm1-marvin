@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, BookOpen, UserPlus, ClipboardList, Book, Loader2, CheckCircle2, Info, GraduationCap } from 'lucide-react';
+import { Bell, BookOpen, UserPlus, ClipboardList, Book, Loader2, CheckCircle2, Info, GraduationCap, Clock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   getUsersAction, 
@@ -16,13 +16,20 @@ import {
 } from '@/app/actions/dbActions';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 interface NotificationItem {
   id: string;
   title: string;
   description: string;
-  type: 'classwork' | 'assignment-grade' | 'final-grade' | 'approval' | 'enrollment' | 'library';
+  type: 'classwork' | 'assignment-grade' | 'final-grade' | 'approval' | 'enrollment' | 'library' | 'submission';
   timestamp: string;
+  meta?: {
+    subjectId?: string;
+    classworkId?: string;
+    studentId?: string;
+    termId?: string;
+  };
 }
 
 interface NotificationBellProps {
@@ -44,46 +51,49 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
       const items: NotificationItem[] = [];
 
       if (user.role === 'student') {
-        const [cws, subs, records, terms, enrollments] = await Promise.all([
+        const [cws, subs, records, terms, enrollments, allSubjects] = await Promise.all([
           getClassworksAction(), 
           getSubmissionsAction(),
           getAcademicRecordsAction(),
           getTermsAction(),
-          getEnrollmentsAction()
+          getEnrollmentsAction(),
+          getSubjectsAction()
         ]);
         
-        // Filter subjects where student is APPROVED
         const myApprovedSubjectIds = enrollments
           .filter(e => e.studentId === user.id && e.status === 'approved')
           .map(e => e.subjectId);
 
         const mySubs = subs.filter(s => s.studentId === user.id);
         
-        // 1. New Activities (Only for enrolled subjects)
+        // 1. New Activities
         cws.filter(cw => cw.status === 'published' && myApprovedSubjectIds.includes(cw.subjectId)).forEach(cw => {
           const hasSubmitted = mySubs.some(s => s.classworkId === cw.id);
+          const subject = allSubjects.find(s => s.id === cw.subjectId);
           if (!hasSubmitted) {
             items.push({
               id: `cw-${cw.id}`,
-              title: "NEW ACTIVITY ASSIGNED",
-              description: `You have a pending task: ${cw.title}`,
+              title: `NEW TASK: ${cw.title}`,
+              description: `Subject: ${subject?.name || 'Class'} | Deadline: ${format(new Date(cw.dueDate), "MMM dd, h:mm a")}`,
               type: 'classwork',
-              timestamp: cw.createdAt
+              timestamp: cw.createdAt,
+              meta: { subjectId: cw.subjectId, classworkId: cw.id }
             });
           }
         });
 
-        // 2. Assignment Grades (Only for enrolled subjects)
+        // 2. Assignment Grades
         mySubs.filter(s => s.status === 'graded').forEach(s => {
-          // Double check if the classwork still belongs to an enrolled subject
           const cw = cws.find(c => c.id === s.classworkId);
+          const subject = allSubjects.find(subj => subj.id === cw?.subjectId);
           if (cw && myApprovedSubjectIds.includes(cw.subjectId)) {
             items.push({
               id: `grade-${s.id}`,
-              title: "GRADE RELEASED",
-              description: `Your assignment "${cw.title}" has been graded.`,
+              title: `GRADE RELEASED: ${cw.title}`,
+              description: `Subject: ${subject?.name || 'Class'} | Review your score in Classwork.`,
               type: 'assignment-grade',
-              timestamp: s.submittedAt
+              timestamp: s.submittedAt,
+              meta: { subjectId: cw.subjectId, classworkId: cw.id }
             });
           }
         });
@@ -91,59 +101,66 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
         // 3. Official Finalized Grades
         const myRecords = records.filter(r => r.studentId === user.id);
         const endedTerms = terms.filter(t => t.status === 'ended');
-        
         endedTerms.forEach(term => {
-          const hasRecords = myRecords.some(r => r.termId === term.id);
-          if (hasRecords) {
+          if (myRecords.some(r => r.termId === term.id)) {
             items.push({
               id: `final-${term.id}`,
               title: "OFFICIAL GRADES FINALIZED",
-              description: `Your final academic records for ${term.name} are now available.`,
+              description: `Your records for ${term.name} are now archived in Grade Slip.`,
               type: 'final-grade',
-              timestamp: term.endedAt || term.createdAt
+              timestamp: term.endedAt || term.createdAt,
+              meta: { termId: term.id }
             });
           }
         });
       }
 
       if (user.role === 'teacher') {
-        const [subs, subjects] = await Promise.all([getSubmissionsAction(), getSubjectsAction()]);
+        const [subs, subjects, users, classworks] = await Promise.all([
+          getSubmissionsAction(), 
+          getSubjectsAction(),
+          getUsersAction(),
+          getClassworksAction()
+        ]);
         const mySubjectIds = subjects.filter(s => s.teacherId === user.id).map(s => s.id);
         
-        subs.filter(s => {
-          // Logic: Split sub-ID or find classwork reference to check if it's the teacher's subject
-          // Assuming classwork storage logic or simple filtering
-          return s.status === 'submitted'; 
-        }).forEach(s => {
-          // We need classworks to verify subject ownership
-          items.push({
-            id: `sub-${s.id}`,
-            title: "NEW SUBMISSION",
-            description: "A student has submitted their work for checking.",
-            type: 'classwork',
-            timestamp: s.submittedAt
-          });
+        subs.filter(s => s.status === 'submitted').forEach(s => {
+          const cw = classworks.find(c => c.id === s.classworkId);
+          const subject = subjects.find(subj => subj.id === cw?.subjectId);
+          const student = users.find(u => u.id === s.studentId);
+          
+          if (cw && mySubjectIds.includes(cw.subjectId)) {
+            items.push({
+              id: `sub-${s.id}`,
+              title: `SUBMISSION: ${student?.name || 'Student'}`,
+              description: `Subject: ${subject?.name || 'Class'} | Task: ${cw.title} | Time: ${format(new Date(s.submittedAt), "h:mm a")}`,
+              type: 'submission',
+              timestamp: s.submittedAt,
+              meta: { subjectId: cw.subjectId, classworkId: cw.id, studentId: s.studentId }
+            });
+          }
         });
       }
 
       if (user.role === 'admin') {
-        const [users, termEnr] = await Promise.all([getUsersAction(), getTermEnrollmentsAction()]);
+        const [users, termEnr, allTerms] = await Promise.all([getUsersAction(), getTermEnrollmentsAction(), getTermsAction()]);
         
         users.filter(u => u.isApproved === false).forEach(u => {
           items.push({
             id: `reg-${u.id}`,
             title: "PENDING REGISTRATION",
-            description: `${u.name} is waiting for account approval.`,
+            description: `${u.name} (${u.id}) is requesting account authorization.`,
             type: 'approval',
             timestamp: new Date().toISOString()
           });
         });
 
         termEnr.filter(te => te.status === 'pending').forEach(te => {
+          const term = allTerms.find(t => t.id === te.termId);
           items.push({
             id: `te-${te.id}`,
-            title: "ENROLLMENT REQUEST",
-            description: "A student is requesting to join an academic term.",
+            title: "TERM ENROLLMENT REQUEST",
+            description: `A student is requesting entry to ${term?.name || 'Academic Term'}.`,
             type: 'enrollment',
             timestamp: te.enrolledAt
           });
@@ -155,8 +172,8 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
         reqs.filter(r => r.status === 'pending').forEach(r => {
           items.push({
             id: `lib-${r.id}`,
-            title: "BOOK REQUEST",
-            description: `${r.studentName} wants to borrow ${r.bookTitle}.`,
+            title: "BOOK BORROW REQUEST",
+            description: `${r.studentName} is requesting "${r.bookTitle}".`,
             type: 'library',
             timestamp: r.requestedAt
           });
@@ -194,18 +211,24 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
     }
   };
 
-  const handleItemClick = (type: string) => {
+  const handleItemClick = (n: NotificationItem) => {
     let targetView = '';
+    
+    // Set signal for deep linking
+    if (n.meta) {
+      localStorage.setItem('notif_deep_link', JSON.stringify({ ...n.meta, type: n.type }));
+    }
+
     if (user?.role === 'student') {
-      if (type === 'classwork' || type === 'assignment-grade') targetView = 'classwork';
-      if (type === 'final-grade') targetView = 'view-card';
+      if (n.type === 'classwork' || n.type === 'assignment-grade') targetView = 'classwork';
+      if (n.type === 'final-grade') targetView = 'view-card';
     } else if (user?.role === 'teacher') {
-      if (type === 'classwork') targetView = 'classwork';
+      if (n.type === 'submission') targetView = 'classwork';
     } else if (user?.role === 'admin') {
-      if (type === 'approval') targetView = 'users';
-      if (type === 'enrollment') targetView = 'terms';
+      if (n.type === 'approval') targetView = 'users';
+      if (n.type === 'enrollment') targetView = 'terms';
     } else if (user?.role === 'library_admin') {
-      if (type === 'library') targetView = 'borrow-requests';
+      if (n.type === 'library') targetView = 'borrow-requests';
     }
 
     if (targetView) {
@@ -217,6 +240,7 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
   const getIcon = (type: string) => {
     switch (type) {
       case 'classwork': return <ClipboardList className="text-[#D1432A]" size={16} />;
+      case 'submission': return <Send className="text-blue-500" size={16} />;
       case 'assignment-grade': return <CheckCircle2 className="text-green-600" size={16} />;
       case 'final-grade': return <GraduationCap className="text-accent" size={16} />;
       case 'approval': return <UserPlus className="text-blue-600" size={16} />;
@@ -264,7 +288,7 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
               {notifications.map((n) => (
                 <div 
                   key={n.id} 
-                  onClick={() => handleItemClick(n.type)}
+                  onClick={() => handleItemClick(n)}
                   className="p-6 hover:bg-slate-50 transition-colors cursor-pointer group"
                 >
                   <div className="flex gap-5">
@@ -274,8 +298,9 @@ export default function NotificationBell({ onNavigate }: NotificationBellProps) 
                     <div className="space-y-1.5 overflow-hidden">
                       <p className="font-black text-sm uppercase tracking-tight text-slate-800 leading-none">{n.title}</p>
                       <p className="text-xs font-medium text-slate-500 leading-relaxed">{n.description}</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/30 pt-1">
-                        {new Date(n.timestamp).toLocaleDateString()}
+                      <p className="text-[9px] font-black uppercase tracking-widest text-primary/30 pt-1 flex items-center gap-1">
+                        <Clock size={10} />
+                        {format(new Date(n.timestamp), "MMM dd, yyyy")}
                       </p>
                     </div>
                   </div>

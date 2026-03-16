@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getSubjectsAction } from '@/app/actions/dbActions';
-import { Subject } from '@/utils/storage';
+import { getSubjectsAction, getClassworksAction } from '@/app/actions/dbActions';
+import { Subject, Classwork as ClassworkType } from '@/utils/storage';
 import { Loader2, BookOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import SubjectClasswork from './SubjectClasswork';
@@ -23,10 +23,28 @@ export default function Classwork() {
   const loadSubjects = async () => {
     if (!user) return;
     setLoading(true);
-    const allSubjects = await getSubjectsAction();
-    const mySubjects = allSubjects.filter((s: Subject) => s.teacherId === user.id);
-    setSubjects(mySubjects);
-    setLoading(false);
+    try {
+      const allSubjects = await getSubjectsAction();
+      const mySubjects = allSubjects.filter((s: Subject) => s.teacherId === user.id);
+      setSubjects(mySubjects);
+
+      // Deep Linking Logic
+      const signal = localStorage.getItem('notif_deep_link');
+      if (signal) {
+        const { subjectId, classworkId, type } = JSON.parse(signal);
+        if (type === 'submission') {
+          const targetSubj = mySubjects.find(s => s.id === subjectId);
+          if (targetSubj) {
+            setSelectedSubject(targetSubj);
+            // Signal will be handled by SubjectClasswork child
+          }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   };
   
   if (loading) {
@@ -34,30 +52,36 @@ export default function Classwork() {
   }
 
   if (selectedSubject) {
-    return <SubjectClasswork subject={selectedSubject} onBack={() => setSelectedSubject(null)} />;
+    return <SubjectClasswork subject={selectedSubject} onBack={() => {
+      setSelectedSubject(null);
+      localStorage.removeItem('notif_deep_link');
+    }} />;
   }
 
   return (
-    <div>
-      <h2 className="text-3xl mb-2">Classwork Management</h2>
-      <p className="text-gray-600 mb-8">Select a subject to manage tasks and view submissions.</p>
+    <div className="animate-in fade-in duration-500">
+      <h2 className="text-3xl mb-2 font-black uppercase tracking-tighter text-primary">Classwork Management</h2>
+      <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-8">Select a subject to manage tasks and view submissions.</p>
 
       {subjects.length === 0 ? (
-         <div className="bg-white rounded-xl shadow-lg p-12 text-center">
-            <BookOpen size={64} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500 text-lg">You have not created any subjects.</p>
+         <div className="bg-white rounded-[2.5rem] border-primary/5 shadow-xl p-20 text-center">
+            <BookOpen size={64} className="mx-auto mb-6 text-primary opacity-20" />
+            <p className="text-muted-foreground font-black uppercase text-xs tracking-widest">You have not created any subjects.</p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {subjects.map(subject => (
                 <Card 
                     key={subject.id} 
-                    className="cursor-pointer hover:shadow-xl transition-shadow"
+                    className="cursor-pointer hover:shadow-2xl transition-all hover:-translate-y-1 rounded-[2rem] border-primary/5 bg-white overflow-hidden group"
                     onClick={() => setSelectedSubject(subject)}
                 >
-                    <CardContent className="p-6">
-                        <h3 className="font-bold text-lg text-primary">{subject.name}</h3>
-                        <p className="text-sm text-muted-foreground">{subject.schedules?.map(s => s.day).join(', ')}</p>
+                    <div className="h-2 bg-primary" />
+                    <CardContent className="p-8">
+                        <h3 className="font-black text-xl text-primary leading-tight uppercase group-hover:text-primary/80 transition-colors mb-2">{subject.name}</h3>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                          {subject.schedules?.map(s => s.day).join(', ')}
+                        </p>
                     </CardContent>
                 </Card>
             ))}

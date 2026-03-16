@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -34,7 +33,7 @@ getLabRequestsAction,
 getTermsAction
 } from '@/app/actions/dbActions';
 
-import { Term } from '@/utils/storage';
+import { Term, Subject } from '@/utils/storage';
 import { Card } from '../ui/card';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +53,23 @@ totalStudents:0,
 pendingEnrollments:0,
 pendingRequests:0
 });
+
+// Deep Linking Effect
+useEffect(() => {
+  const signal = localStorage.getItem('notif_deep_link');
+  if (signal && user?.role === 'teacher') {
+    try {
+      const { subjectId, type } = JSON.parse(signal);
+      if (type === 'submission') {
+        setCurrentView('classwork');
+        // The Classwork index component will handle the deeper navigation 
+        // through its own useEffect if we pass the signal correctly or use a shared state.
+      }
+    } catch (e) {
+      console.error("Deep link parse error", e);
+    }
+  }
+}, [currentView, user?.role]);
 
 useEffect(()=>{
 if(user) loadDashboard();
@@ -101,7 +117,6 @@ return { ...subject, studentCount };
 
 });
 
-// FIX: Count only UNIQUE student IDs to prevent doubling
 const uniqueStudentIds = new Set(
   enrollmentsData
     .filter(e => teacherSubjectIds.includes(e.subjectId) && e.status === 'approved')
@@ -115,7 +130,6 @@ e=>teacherSubjectIds.includes(e.subjectId)
 && e.status === 'pending'
 ).length;
 
-// FIX: Scope pending requests strictly to teacher's subjects
 const pendingRequests =
 requestsData.filter(r => {
     return teacherSubjectIds.includes(r.subjectId) && r.status === 'pending';
@@ -304,7 +318,7 @@ const renderContent = ()=>{
 if(selectedSubject)
 return(
 <SubjectDetails
-subject={selectedSubject}
+subject={subject}
 onBack={()=>{
 setSelectedSubject(null);
 loadDashboard();
@@ -324,7 +338,7 @@ case 'scanner':
 return <QRScanner/>;
 
 case 'classwork':
-return <Classwork/>;
+return <Classwork />;
 
 case 'grading':
 return <GradingSetup/>;

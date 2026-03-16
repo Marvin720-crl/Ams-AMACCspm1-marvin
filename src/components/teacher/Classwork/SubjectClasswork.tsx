@@ -39,8 +39,21 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
         getMaterialsAction()
       ]);
       
-      setClassworks(allClassworks.filter(cw => cw.subjectId === subject.id).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      const filteredCW = allClassworks.filter(cw => cw.subjectId === subject.id).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setClassworks(filteredCW);
       setMaterials(allMaterials.filter(m => m.subjectId === subject.id).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+
+      // Deep Linking Signal Check
+      const signal = localStorage.getItem('notif_deep_link');
+      if (signal) {
+        const { classworkId, type } = JSON.parse(signal);
+        if (type === 'submission' && !selectedClasswork) {
+          const targetCW = filteredCW.find(cw => cw.id === classworkId);
+          if (targetCW) {
+            setSelectedClasswork(targetCW);
+          }
+        }
+      }
     } catch (e) {
       toast.error("Failed to sync records.");
     } finally {
@@ -75,7 +88,10 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
   };
   
   if (selectedClasswork) {
-    return <SubmissionsView classwork={selectedClasswork} onBack={() => setSelectedClasswork(null)} />;
+    return <SubmissionsView classwork={selectedClasswork} onBack={() => {
+      setSelectedClasswork(null);
+      // Don't clear signal here, let parent handle it or keep it for the session
+    }} />;
   }
 
   return (
@@ -119,7 +135,6 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
               {classworks.map(cw => (
                 <div key={cw.id} className="bg-white rounded-[2.5rem] border border-primary/5 shadow-xl p-8 hover:shadow-2xl transition-all group relative overflow-hidden">
                   
-                  {/* Decorative Header Area - Delete button removed from Assessments */}
                   <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                     <ClipboardList size={120} />
                   </div>
@@ -177,7 +192,6 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
                     <div className="h-12 w-12 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors shadow-inner pointer-events-none">
                       <FileText size={24} />
                     </div>
-                    {/* Delete remains active for Learning Modules */}
                     <button 
                       onClick={(e) => { e.stopPropagation(); handleDeleteMaterial(m.id); }} 
                       className="h-10 w-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all active:scale-95 shadow-sm z-30"

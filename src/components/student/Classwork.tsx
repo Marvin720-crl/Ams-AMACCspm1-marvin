@@ -42,8 +42,19 @@ export default function Classwork() {
       
       setSubjects(mySubjects);
       setClassworks(allClassworks);
-      // Filter submissions for this student only to check status
       setSubmissions(allSubmissions.filter(s => s.studentId === user.id));
+
+      // Deep Linking Logic
+      const signal = localStorage.getItem('notif_deep_link');
+      if (signal) {
+        const { subjectId, type } = JSON.parse(signal);
+        if (type === 'classwork' || type === 'assignment-grade') {
+          const targetSubj = mySubjects.find(s => s.id === subjectId);
+          if (targetSubj) {
+            setSelectedSubject(targetSubj);
+          }
+        }
+      }
     } catch (error) {
       console.error("Failed to load classwork data", error);
     } finally {
@@ -53,10 +64,8 @@ export default function Classwork() {
   
   const getPendingCount = (subjectId: string) => {
     const now = new Date();
-    // Filter classworks for this subject that are published
     const subjectClassworks = classworks.filter(cw => cw.subjectId === subjectId && cw.status === 'published');
     
-    // Count classworks that are NOT submitted AND the due date is in the future
     return subjectClassworks.filter(cw => {
       const hasSubmitted = submissions.some(s => s.classworkId === cw.id);
       const isPastDue = new Date(cw.dueDate) < now;
@@ -69,29 +78,33 @@ export default function Classwork() {
   }
 
   if (selectedSubject) {
-    return <SubjectClasswork subject={selectedSubject} onBack={() => setSelectedSubject(null)} />;
+    return <SubjectClasswork subject={selectedSubject} onBack={() => {
+      setSelectedSubject(null);
+      localStorage.removeItem('notif_deep_link');
+    }} />;
   }
 
   return (
-    <div>
-      <h2 className="text-3xl mb-2 font-black tracking-tight">CLASSWORK</h2>
-      <p className="text-gray-600 mb-8">Select a subject to view your tasks and submissions.</p>
+    <div className="animate-in fade-in duration-500">
+      <h2 className="text-3xl mb-2 font-black tracking-tight text-primary uppercase">Academic Classwork</h2>
+      <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-8">Select a subject to view your tasks and submissions.</p>
       
       {subjects.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-lg p-12 text-center border-2 border-dashed">
-            <BookOpen size={64} className="mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500 text-lg">You are not enrolled in any subjects with classwork.</p>
+        <div className="bg-white rounded-[2.5rem] shadow-xl p-20 text-center border-4 border-dashed border-primary/5">
+            <BookOpen size={64} className="mx-auto mb-6 text-primary opacity-20" />
+            <p className="text-muted-foreground font-black uppercase text-xs tracking-widest">You are not enrolled in any subjects with classwork.</p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {subjects.map(subject => {
                 const pendingCount = getPendingCount(subject.id);
                 return (
                     <Card 
                         key={subject.id} 
-                        className="cursor-pointer hover:shadow-2xl transition-all duration-300 relative border-primary/5 hover:border-primary/20 hover:-translate-y-1"
+                        className="cursor-pointer hover:shadow-2xl transition-all duration-300 relative border-primary/5 hover:border-primary/20 hover:-translate-y-1 bg-white rounded-[2rem] overflow-hidden group"
                         onClick={() => setSelectedSubject(subject)}
                     >
+                        <div className="h-2 bg-primary" />
                         {pendingCount > 0 && (
                             <div className="absolute -top-3 -right-3 z-20">
                                 <span className="relative flex h-8 w-8">
@@ -105,7 +118,7 @@ export default function Classwork() {
                         <CardContent className="p-8">
                             <div className="flex justify-between items-start">
                                 <div className="space-y-2">
-                                    <h3 className="font-black text-xl text-primary leading-tight uppercase">{subject.name}</h3>
+                                    <h3 className="font-black text-xl text-primary leading-tight uppercase group-hover:text-primary/80 transition-colors">{subject.name}</h3>
                                     <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{subject.teacherName}</p>
                                 </div>
                                 {pendingCount > 0 && (
