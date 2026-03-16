@@ -1,3 +1,4 @@
+
 'use server'
 
 import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFile, saveChatFile } from '@/lib/db';
@@ -659,10 +660,7 @@ export async function endTermAction(termId: string) {
     const termIndex = terms.findIndex(t => t.id === termId);
     if (termIndex === -1 || terms[termIndex].status === 'ended') return;
 
-    terms[termIndex].status = 'ended';
-    terms[termIndex].endedAt = new Date().toISOString();
-    await writeDb('terms', terms);
-
+    // Phase 1: Compute and Archive Grades
     const [enrollments, users, subjects, weights, classworks, submissions, attendances, records] = await Promise.all([
         getEnrollmentsAction(),
         getUsersAction(),
@@ -675,6 +673,7 @@ export async function endTermAction(termId: string) {
     ]);
 
     const termSubjects = subjects.filter(s => s.termId === termId);
+    const termSubjectsIds = termSubjects.map(s => s.id);
     
     for (const subject of termSubjects) {
         const subjectEnrollments = enrollments.filter(e => e.subjectId === subject.id && e.status === 'approved');
@@ -682,7 +681,6 @@ export async function endTermAction(termId: string) {
             attendance: 15, activities: 20, quizzes: 20, performance: 25, finalOutput: 20, lateMultiplier: 50, absentMultiplier: 0
         };
         
-        // FIX: Calculate total meetings for this subject
         const subjectAttendancesTotal = attendances.filter(a => a.subjectId === subject.id);
         const uniqueDaysTotal = Array.from(new Set(subjectAttendancesTotal.map(a => a.date.split('T')[0])));
         const totalClassMeetings = uniqueDaysTotal.length || 1;
@@ -704,8 +702,6 @@ export async function endTermAction(termId: string) {
             };
 
             const lateVal = subjectWeights.lateMultiplier || 50;
-            
-            // FIX: Calculate unique days attended
             const attendedDaysList = studentAttendances.filter(a => a.status !== 'absent');
             const uniqueAttendedDays = Array.from(new Set(attendedDaysList.map(a => a.date.split('T')[0])));
             
@@ -749,7 +745,52 @@ export async function endTermAction(termId: string) {
             });
         }
     }
+
+    // Phase 2: Save Archive and Finalize Term
+    terms[termIndex].status = 'ended';
+    terms[termIndex].endedAt = new Date().toISOString();
+    
     await writeDb('academicrecords', records);
+    await writeDb('terms', terms);
+
+    // Phase 3: Total Cleanup (Delete everything related to the term)
+    const deletedCwIds = classworks.filter(cw => termSubjectsIds.includes(cw.subjectId)).map(cw => cw.id);
+
+    const updatedSubjects = subjects.filter(s => s.termId !== termId);
+    const updatedClassworks = classworks.filter(cw => !termSubjectsIds.includes(cw.subjectId));
+    const updatedSubmissions = submissions.filter(sub => !deletedCwIds.includes(sub.classworkId));
+    const updatedEnrollments = enrollments.filter(e => !termSubjectsIds.includes(e.subjectId));
+    const updatedAttendances = attendances.filter(a => !termSubjectsIds.includes(a.subjectId));
+    const updatedWeights = weights.filter(w => !termSubjectsIds.includes(w.subjectId));
+    
+    // Fetch and filter others that weren't in the initial Promise.all for safety
+    const allMaterials = await getMaterialsAction();
+    const updatedMaterials = allMaterials.filter(m => !termSubjectsIds.includes(m.subjectId));
+    
+    const allRequests = await getLabRequestsAction();
+    const updatedRequests = allRequests.filter(r => !termSubjectsIds.includes(r.subjectId));
+    
+    const allReservations = await getReservationsAction();
+    const updatedReservations = allReservations.filter(r => !termSubjectsIds.includes(r.subjectId));
+
+    await Promise.all([
+        writeDb('subjects', updatedSubjects),
+        writeDb('classworks', updatedClassworks),
+        writeDb('submissions', updatedSubmissions),
+        writeDb('materials', updatedMaterials),
+        writeDb('enrollments', updatedEnrollments),
+        writeDb('attendance', updatedAttendances),
+        writeDb('labrequests', updatedRequests),
+        writeDb('reservations', updatedReservations),
+        writeDb('gradingweights', updatedWeights)
+    ]);
+
+    await addAuditLogAction({
+        userId: 'admin',
+        userName: 'System',
+        action: 'TERM_ARCHIVED_AND_CLEANED',
+        details: `Trimester ${terms[termIndex].name} finalized. Records preserved, live data wiped.`
+    });
 }
 
 export async function getTermEnrollmentsAction(): Promise<TermEnrollment[]> {
