@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { updateClassworkAction } from '@/app/actions/dbActions';
+import { updateClassworkAction, deleteClassworkAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
 import { Loader2, Save, Calendar, Clock, Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
 import { Classwork, QuizQuestion } from '@/utils/storage';
@@ -99,12 +99,40 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
     }
   };
 
+  const handleDelete = async () => {
+    if (!confirm("Sigurado ka bang nais mong burahin ang activity na ito? Lahat ng submissions ng estudyante ay permanenteng mawawala.")) return;
+    
+    setLoading(true);
+    try {
+      await deleteClassworkAction(classwork.id);
+      toast.success("Activity at lahat ng submissions nito ay tuluyan nang binura.");
+      onUpdated();
+    } catch (err) {
+      toast.error("Hindi matanggal ang assessment sa system.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-4xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-3xl flex flex-col h-[90vh]">
         
         {/* HEADER AREA */}
         <div className="p-10 pb-6 bg-white relative flex-none">
+          {/* DELETE BUTTON */}
+          <div className="absolute top-10 right-10 flex gap-2">
+             <button 
+                type="button" 
+                onClick={handleDelete}
+                disabled={loading}
+                className="h-12 w-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all active:scale-95 shadow-sm"
+                title="Delete Assessment"
+             >
+                <Trash2 size={20} />
+             </button>
+          </div>
+
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-3xl font-black text-[#D1432A] uppercase tracking-tight">MODIFY CLASSWORK</DialogTitle>
             <DialogDescription className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
