@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -8,11 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { updateClassworkAction, deleteClassworkAction } from '@/app/actions/dbActions';
+import { updateClassworkAction, deleteClassworkAction, getEnrollmentsAction, getUsersAction } from '@/app/actions/dbActions';
 import { toast } from 'sonner';
-import { Loader2, Save, Calendar, Clock, Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
-import { Classwork, QuizQuestion } from '@/utils/storage';
+import { Loader2, Save, Calendar, Clock, Plus, Trash2, Upload, CheckCircle2, UserCheck } from 'lucide-react';
+import { Classwork, QuizQuestion, User } from '@/utils/storage';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface EditClassworkDialogProps {
   classwork: Classwork;
@@ -35,6 +37,28 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
   const [questions, setQuestions] = useState<QuizQuestion[]>(classwork.questions || []);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [enrolledStudents, setEnrolledStudents] = useState<User[]>([]);
+  const [exemptedIds, setExemptedIds] = useState<string[]>(classwork.exemptedStudentIds || []);
+
+  useEffect(() => {
+    const loadStudents = async () => {
+      try {
+        const [enrollments, users] = await Promise.all([
+          getEnrollmentsAction(),
+          getUsersAction()
+        ]);
+        const enrolled = enrollments
+          .filter(e => e.subjectId === classwork.subjectId && e.status === 'approved')
+          .map(e => users.find(u => u.id === e.studentId))
+          .filter((u): u is User => !!u);
+        setEnrolledStudents(enrolled);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    loadStudents();
+  }, [classwork.subjectId]);
 
   const handleAddQuestion = () => {
     const newQuestion: QuizQuestion = {
@@ -62,6 +86,10 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
     }
   };
 
+  const toggleExempted = (id: string) => {
+    setExemptedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -87,6 +115,7 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
         type,
         submissionType,
         questions: submissionType === 'quiz' ? questions : undefined,
+        exemptedStudentIds: exemptedIds,
       });
 
       toast.success("Assessment updated successfully!");
@@ -222,6 +251,34 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
                   <SelectItem value="final_output" className="font-bold">Final Output</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          {/* EXEMPTED STUDENTS SECTION */}
+          <div className="p-8 bg-blue-50/50 border-2 border-blue-100 rounded-3xl space-y-6">
+            <div className="flex items-center gap-3">
+              <UserCheck className="h-5 w-5 text-blue-600" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-blue-600">EXEMPTED STUDENTS (10/10 Logic)</Label>
+            </div>
+            <p className="text-[10px] font-bold text-blue-800/60 uppercase tracking-widest leading-relaxed">
+              Ang mga estudyanteng mapipili dito ay hindi na kailangang mag-submit. Sila ay awtomatikong makakakuha ng PERFECT SCORE para sa task na ito.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {enrolledStudents.map(student => (
+                <div key={student.id} className="flex items-center space-x-2 bg-white p-3 rounded-xl border border-blue-50 shadow-sm">
+                  <Checkbox 
+                    id={`exempt-edit-${student.id}`} 
+                    checked={exemptedIds.includes(student.id)}
+                    onCheckedChange={() => toggleExempted(student.id)}
+                  />
+                  <label htmlFor={`exempt-edit-${student.id}`} className="text-[10px] font-black uppercase text-slate-700 truncate cursor-pointer">
+                    {student.name}
+                  </label>
+                </div>
+              ))}
+              {enrolledStudents.length === 0 && (
+                <p className="text-[10px] font-bold text-slate-400 italic">No enrolled students found.</p>
+              )}
             </div>
           </div>
 

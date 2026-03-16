@@ -1,10 +1,11 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
 import { Classwork, Submission, User, Enrollment } from '@/utils/storage';
 import { getSubmissionsAction, getUsersAction, getEnrollmentsAction, updateSubmissionAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, User as UserIcon, Send, CheckCircle2, FileText, Download } from 'lucide-react';
+import { ArrowLeft, Loader2, User as UserIcon, Send, CheckCircle2, FileText, Download, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +22,7 @@ interface SubmissionsViewProps {
 type StudentWithSubmission = {
   student: User;
   submission: Submission | null;
+  isExempted: boolean;
 };
 
 export default function SubmissionsView({ classwork, onBack }: SubmissionsViewProps) {
@@ -52,15 +54,19 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
 
     const combinedData = enrolledStudents.map(student => {
       const submission = classworkSubmissions.find(s => s.studentId === student.id) || null;
-      return { student, submission };
+      const isExempted = classwork.exemptedStudentIds?.includes(student.id) || false;
+      return { student, submission, isExempted };
     });
     
     const initialGrades: Record<string, string> = {};
     const initialFeedbacks: Record<string, string> = {};
     const initialQuestionScores: Record<string, Record<string, string>> = {};
 
-    combinedData.forEach(({ submission }) => {
-        if(submission?.id) {
+    combinedData.forEach(({ student, submission, isExempted }) => {
+        if (isExempted) {
+            initialGrades[student.id] = classwork.totalPoints.toString();
+            initialFeedbacks[student.id] = 'EXEMPTED: Auto-Perfect Score';
+        } else if(submission?.id) {
             initialGrades[submission.id] = submission.grade?.toString() || '';
             initialFeedbacks[submission.id] = submission.feedback || '';
             
@@ -135,19 +141,22 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
           <h2 className="text-4xl font-black text-primary uppercase tracking-tighter leading-none">{classwork.title}</h2>
           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mt-2">Instructional Evaluation Console</p>
         </div>
-        <div className="bg-primary/5 px-8 py-4 rounded-[2rem] border-2 border-primary/10">
+        <div className="bg-primary/5 px-8 py-4 rounded-[2rem] border-2 border-primary/10 text-center">
           <p className="text-[9px] font-black text-primary uppercase tracking-widest">MAX POINTS</p>
           <p className="text-2xl font-black text-primary leading-none mt-1">{classwork.totalPoints} PTS</p>
         </div>
       </div>
 
       <div className="space-y-8">
-        {studentsWithSubmissions.map(({ student, submission }) => {
-          const isGraded = submission?.status === 'graded';
-          const subId = submission?.id || '';
+        {studentsWithSubmissions.map(({ student, submission, isExempted }) => {
+          const isGraded = submission?.status === 'graded' || isExempted;
+          const subId = isExempted ? student.id : (submission?.id || '');
           
           return (
-            <div key={student.id} className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden p-8 md:p-10">
+            <div key={student.id} className={cn(
+              "bg-white rounded-[2rem] border shadow-sm overflow-hidden p-8 md:p-10",
+              isExempted ? "border-blue-100 bg-blue-50/10" : "border-slate-100"
+            )}>
               
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-4">
@@ -163,19 +172,34 @@ export default function SubmissionsView({ classwork, onBack }: SubmissionsViewPr
                   </div>
                 </div>
                 
-                {submission ? (
-                  <Badge className={cn(
-                    "px-4 py-1 rounded-full font-black text-[10px] uppercase tracking-widest border-none shadow-sm",
-                    isGraded ? "bg-green-500 text-white" : "bg-green-50 text-green-600 border border-green-100"
-                  )}>
-                    {isGraded ? "GRADED" : "SUBMITTED"}
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-slate-300 border-slate-100 font-black text-[10px] uppercase tracking-widest">PENDING</Badge>
-                )}
+                <div className="flex gap-2">
+                  {isExempted && (
+                    <Badge className="bg-blue-500 text-white font-black text-[10px] uppercase tracking-widest border-none shadow-sm gap-2">
+                      <UserCheck size={12} /> EXEMPTED (10/10)
+                    </Badge>
+                  )}
+                  {submission ? (
+                    <Badge className={cn(
+                      "px-4 py-1 rounded-full font-black text-[10px] uppercase tracking-widest border-none shadow-sm",
+                      submission.status === 'graded' ? "bg-green-500 text-white" : "bg-green-50 text-green-600 border border-green-100"
+                    )}>
+                      {submission.status === 'graded' ? "GRADED" : "SUBMITTED"}
+                    </Badge>
+                  ) : !isExempted && (
+                    <Badge variant="outline" className="text-slate-300 border-slate-100 font-black text-[10px] uppercase tracking-widest">PENDING</Badge>
+                  )}
+                </div>
               </div>
 
-              {submission && (
+              {isExempted ? (
+                <div className="mt-8 p-10 bg-blue-50/50 rounded-[2.5rem] border-2 border-dashed border-blue-200 flex flex-col items-center justify-center text-center space-y-4">
+                   <div className="h-16 w-16 rounded-2xl bg-white shadow-xl flex items-center justify-center text-blue-500 border border-blue-50"><UserCheck size={32} /></div>
+                   <div className="space-y-1">
+                      <p className="text-2xl font-black text-blue-900 uppercase tracking-tight">STUDENT IS EXEMPTED</p>
+                      <p className="text-[10px] font-bold text-blue-600/60 uppercase tracking-widest">Awtomatikong nakatanggap ng perfect score ({classwork.totalPoints}/{classwork.totalPoints})</p>
+                   </div>
+                </div>
+              ) : submission && (
                 <div className="space-y-8">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
                     Submitted on: {format(new Date(submission.submittedAt), "MMMM do, yyyy h:mm a")}

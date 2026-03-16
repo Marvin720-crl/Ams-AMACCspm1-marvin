@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -120,7 +121,6 @@ export default function GradingSetup() {
     const subjectClassworks = classworks.filter(cw => cw.subjectId === subjectId && cw.status === 'published');
     const subjectAttendances = attendances.filter(a => a.subjectId === subjectId);
     
-    // FIX: Unique Days conducted
     const uniqueDays = Array.from(new Set(subjectAttendances.map(a => a.date.split('T')[0])));
     const totalClassMeetings = uniqueDays.length || 1;
 
@@ -130,13 +130,11 @@ export default function GradingSetup() {
 
       const lateVal = activeWeights.lateMultiplier ?? 50;
       
-      // Calculate attendance score based on unique days the student attended
       const attendedDaysList = studentAttendances.filter(a => a.status !== 'absent');
       const uniqueAttendedDays = new Set(attendedDaysList.map(a => a.date.split('T')[0]));
       
       let attPoints = 0;
       uniqueAttendedDays.forEach(dayStr => {
-          // Get best record for that day
           const recordsForDay = attendedDaysList.filter(a => a.date.startsWith(dayStr));
           const hasPresent = recordsForDay.some(r => r.status === 'present');
           if (hasPresent) attPoints += 1;
@@ -150,8 +148,15 @@ export default function GradingSetup() {
         if (tasks.length === 0) return 0;
         let totalEarned = 0, totalPossible = 0;
         tasks.forEach(task => {
-          const sub = studentSubmissions.find(s => s.classworkId === task.id);
-          totalEarned += sub?.grade || 0;
+          // Check if student is EXEMPTED from this task
+          const isExempted = task.exemptedStudentIds?.includes(student.id);
+          
+          if (isExempted) {
+            totalEarned += task.totalPoints || 100;
+          } else {
+            const sub = studentSubmissions.find(s => s.classworkId === task.id);
+            totalEarned += sub?.grade || 0;
+          }
           totalPossible += task.totalPoints || 100;
         });
         return totalPossible > 0 ? (totalEarned / totalPossible) * 100 : 0;

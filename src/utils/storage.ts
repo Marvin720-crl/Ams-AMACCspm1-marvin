@@ -202,6 +202,7 @@ export interface Classwork {
   submissionType: 'file' | 'quiz';
   questions?: QuizQuestion[];
   attachments?: { name: string; url: string }[];
+  exemptedStudentIds?: string[]; // Students who automatically get perfect score
   createdAt: string;
   dueDate: string;
   status: 'published' | 'draft';

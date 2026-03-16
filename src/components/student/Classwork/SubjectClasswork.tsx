@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Subject, Classwork, Submission, Material } from '@/utils/storage';
 import { getClassworksAction, getSubmissionsAction, getMaterialsAction } from '@/app/actions/dbActions';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList, Loader2, Upload } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, CheckCircle, FileText, Download, ClipboardList, Loader2, Upload, UserCheck } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 import SubmitWorkDialog from './SubmitWorkDialog';
 import { Badge } from '@/components/ui/badge';
@@ -80,16 +81,21 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
             <div className="space-y-6">
               {classworks.map(cw => {
                 const submission = submissions.find(s => s.classworkId === cw.id);
+                const isExempted = cw.exemptedStudentIds?.includes(user?.id || '');
                 const dueDate = new Date(cw.dueDate);
-                const isLate = isPast(dueDate) && !submission;
+                const isLate = isPast(dueDate) && !submission && !isExempted;
 
                 return (
-                  <div key={cw.id} className="bg-white rounded-[2.5rem] shadow-xl border border-primary/5 p-8 md:p-10 transition-all hover:shadow-2xl">
+                  <div key={cw.id} className={cn(
+                    "bg-white rounded-[2.5rem] shadow-xl border p-8 md:p-10 transition-all hover:shadow-2xl",
+                    isExempted ? "border-blue-100 bg-blue-50/10" : "border-primary/5"
+                  )}>
                     <div className="flex flex-col lg:flex-row lg:items-stretch lg:justify-between gap-8">
                       <div className="flex-1 space-y-6">
                         <div className="flex items-center gap-3">
                           <Badge variant="outline" className="h-7 px-4 font-black text-[9px] uppercase tracking-widest border-primary/10 bg-primary/5 text-primary">{cw.type.replace('_', ' ')}</Badge>
                           <Badge variant="outline" className="h-7 px-4 font-black text-[9px] uppercase tracking-widest border-primary/10">{cw.totalPoints} POINTS</Badge>
+                          {isExempted && <Badge className="h-7 px-4 font-black text-[9px] uppercase tracking-widest bg-blue-500 text-white shadow-sm">EXEMPTED</Badge>}
                           {isLate && <Badge variant="destructive" className="h-7 px-4 font-black text-[9px] uppercase tracking-widest animate-pulse">LATE</Badge>}
                         </div>
                         
@@ -102,7 +108,7 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
                         </div>
 
                         <div className="bg-muted/20 rounded-[1.5rem] p-6 text-sm font-medium text-muted-foreground leading-relaxed">
-                          {cw.description || "No specific instructions provided."}
+                          {isExempted ? "Note: You are exempted from this activity. No submission is required, and you will automatically receive a perfect score." : (cw.description || "No specific instructions provided.")}
                         </div>
 
                         {cw.attachments && cw.attachments.length > 0 && (
@@ -122,12 +128,25 @@ export default function SubjectClasswork({ subject, onBack }: SubjectClassworkPr
                       </div>
 
                       <div className="lg:w-80 shrink-0">
-                        {!submission ? (
+                        {isExempted ? (
+                           <div className="h-full min-h-[240px] bg-blue-50 border-4 border-blue-100 border-dashed rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center space-y-6 shadow-inner">
+                              <div className="h-20 w-20 rounded-[1.5rem] bg-blue-500 text-white flex items-center justify-center mx-auto shadow-xl shadow-blue-500/20 rotate-3"><UserCheck size={40} /></div>
+                              <div>
+                                <p className="font-black text-blue-900 uppercase text-[10px] tracking-[0.2em]">EXEMPTED FROM TASK</p>
+                                <p className="text-[11px] font-bold text-blue-600 uppercase mt-1">Automatic Perfect Score Applied</p>
+                              </div>
+                              <div className="pt-6 border-t border-blue-200 w-full">
+                                  <p className="text-[9px] font-black uppercase text-blue-600 tracking-[0.3em] mb-2">SCORE GRANTED</p>
+                                  <p className="text-5xl font-black text-blue-900 tracking-tighter">
+                                      {cw.totalPoints}<span className="text-xl opacity-30">/{cw.totalPoints}</span>
+                                  </p>
+                              </div>
+                           </div>
+                        ) : !submission ? (
                           <div className={cn(
                             "h-full min-h-[240px] rounded-[2.5rem] border-4 border-dashed flex flex-col items-center justify-center p-8 transition-all relative overflow-hidden group",
                             isLate ? "border-muted bg-muted/5" : "border-primary/10 bg-primary/[0.02] hover:border-primary/30"
                           )}>
-                            {/* Decorative Background Icon */}
                             <div className="absolute -bottom-8 -right-8 text-primary/5 group-hover:text-primary/10 transition-colors pointer-events-none rotate-12">
                               <Upload size={200} strokeWidth={1} />
                             </div>
