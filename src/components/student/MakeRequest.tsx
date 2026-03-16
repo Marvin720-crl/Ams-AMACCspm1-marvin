@@ -1,9 +1,8 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { FileText, Send, AlertCircle, Monitor, Building, Clock } from 'lucide-react';
+import { FileText, Send, AlertCircle, Monitor, Building, Clock, Loader2 } from 'lucide-react';
 import { getEnrollmentsAction, getUsersAction, getSubjectsAction, getLabsAction, getRoomsAction, getPcsAction, addLabRequestAction } from '@/app/actions/dbActions';
 import { Subject, User } from '@/utils/storage';
 import { toast } from 'sonner';
@@ -164,7 +163,10 @@ export default function MakeRequest() {
       </div>
 
       {error && (
-        <AlertCircle size={20} className="text-red-500" />
+        <div className="bg-destructive/10 text-destructive p-4 rounded-xl flex items-center gap-2 font-bold text-xs uppercase tracking-widest">
+          <AlertCircle size={20} />
+          {error}
+        </div>
       )}
 
       <div className="bg-white rounded-[2.5rem] shadow-2xl border-none p-10 md:p-16 space-y-10">
