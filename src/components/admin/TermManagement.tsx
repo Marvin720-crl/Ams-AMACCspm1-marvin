@@ -19,6 +19,7 @@ export default function TermManagement() {
     const [terms, setTerms] = useState<Term[]>([]);
     const [enrollments, setEnrollments] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [batchProcessing, setBatchProcessing] = useState(false);
     
     // New Term Form
     const [newTermName, setNewTermName] = useState('');
@@ -146,6 +147,27 @@ export default function TermManagement() {
             fetchData();
         } catch (e) {
             toast.error("Action failed.");
+        }
+    };
+
+    const handleApproveAllEnrollments = async () => {
+        const pending = enrollments.filter(e => e.status === 'pending');
+        if (pending.length === 0) return;
+        if (!confirm(`Authorize all ${pending.length} pending term enrollment requests?`)) return;
+
+        setBatchProcessing(true);
+        let successCount = 0;
+        try {
+            for (const en of pending) {
+                await updateTermEnrollmentAction(en.id, 'approved');
+                successCount++;
+            }
+            toast.success(`Batch Success: Authorized ${successCount} term enrollments.`);
+            fetchData();
+        } catch (e) {
+            toast.error("Batch processing failed.");
+        } finally {
+            setBatchProcessing(false);
         }
     };
 
@@ -286,10 +308,23 @@ export default function TermManagement() {
 
                 {/* Sub-tabs for Enrollments & History */}
                 <Tabs defaultValue="pending">
-                    <TabsList className="bg-white border-2 border-primary/5 h-14 p-1.5 rounded-full mb-8 inline-flex">
-                        <TabsTrigger value="pending" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Enrollment Requests ({pendingEnrollments.length})</TabsTrigger>
-                        <TabsTrigger value="history" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Archive Registry</TabsTrigger>
-                    </TabsList>
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
+                        <TabsList className="bg-white border-2 border-primary/5 h-14 p-1.5 rounded-full inline-flex">
+                            <TabsTrigger value="pending" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Enrollment Requests ({pendingEnrollments.length})</TabsTrigger>
+                            <TabsTrigger value="history" className="rounded-full px-8 font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Archive Registry</TabsTrigger>
+                        </TabsList>
+                        
+                        {pendingEnrollments.length > 0 && (
+                            <Button 
+                                onClick={handleApproveAllEnrollments} 
+                                disabled={batchProcessing}
+                                className="h-12 px-8 rounded-full bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl shadow-green-900/10"
+                            >
+                                {batchProcessing ? <Loader2 className="animate-spin h-4 w-4" /> : <CheckCircle size={18} />}
+                                Authorize All ({pendingEnrollments.length})
+                            </Button>
+                        )}
+                    </div>
                     
                     <TabsContent value="pending">
                         <div className="space-y-4">

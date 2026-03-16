@@ -39,6 +39,7 @@ export default function AllRequests() {
   const [dateFilter, setDateFilter] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [batchProcessing, setBatchProcessing] = useState(false);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -168,6 +169,59 @@ export default function AllRequests() {
     }
   };
 
+  const handleApproveAll = async () => {
+    const pending = requests.filter(r => r.status === 'pending');
+    if (pending.length === 0) return;
+    if (!confirm(`Authorize all ${pending.length} pending lab/room usage requests?`)) return;
+
+    setBatchProcessing(true);
+    let successCount = 0;
+    try {
+      for (const request of pending) {
+        // DETERMINE STATUS (PRESENT VS LATE)
+        let attendanceStatus: 'present' | 'late' = 'present';
+        const subject = subjects.find(s => s.id === request.subjectId);
+
+        if (subject && subject.id !== 'personal_use' && subject.id !== 'exam') {
+            const requestDate = new Date(request.startTime);
+            const dayName = requestDate.toLocaleDateString('en-US', { weekday: 'long' });
+            const schedule = subject.schedules?.find(s => s.day === dayName);
+
+            if (schedule && schedule.startTime) {
+                const reqTimePart = request.startTime.split('T')[1];
+                if (reqTimePart) {
+                    const [reqH, reqM] = reqTimePart.split(':').map(Number);
+                    const [schH, schM] = schedule.startTime.split(':').map(Number);
+                    const reqTotalMins = reqH * 60 + reqM;
+                    const schTotalMins = schH * 60 + schM;
+                    if (reqTotalMins > schTotalMins + 10) attendanceStatus = 'late';
+                }
+            }
+        }
+
+        await updateLabRequestAction(request.id, { status: 'approved' });
+        await addAttendanceAction({
+          studentId: request.studentId,
+          subjectId: request.subjectId,
+          date: new Date(request.startTime).toISOString(),
+          status: attendanceStatus,
+          timeIn: new Date(request.startTime).toLocaleTimeString("en-US", { hour12: false }),
+          sessionId: `SESS-REQ-${request.id}`,
+          locationId: request.labId,
+          locationType: "lab",
+          pcId: request.pcId,
+        });
+        successCount++;
+      }
+      toast.success(`Batch Success: Authorized ${successCount} requests and logged attendance.`);
+      loadRequests();
+    } catch (e) {
+      toast.error("Batch approval failed.");
+    } finally {
+      setBatchProcessing(false);
+    }
+  };
+
   /* ----------------------------------
      FILTERING
   ---------------------------------- */
@@ -245,15 +299,27 @@ export default function AllRequests() {
   const declinedCount = requests.filter((r) => r.status === "declined").length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-500">
 
       {/* HEADER */}
 
-      <div>
-        <h2 className="text-3xl font-bold">All Requests</h2>
-        <p className="text-gray-500">
-          Manage lab and room usage requests
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold">All Requests</h2>
+          <p className="text-gray-500">
+            Manage lab and room usage requests
+          </p>
+        </div>
+        {pendingCount > 0 && (
+          <Button 
+            onClick={handleApproveAll} 
+            disabled={batchProcessing}
+            className="h-12 px-8 rounded-xl bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl shadow-green-900/10"
+          >
+            {batchProcessing ? <Loader2 className="animate-spin h-4 w-4" /> : <CheckCircle size={18} />}
+            Approve All Pending ({pendingCount})
+          </Button>
+        )}
       </div>
 
       {/* STATS */}
@@ -396,6 +462,7 @@ export default function AllRequests() {
                         <Button
                           size="icon"
                           variant="outline"
+                          disabled={batchProcessing}
                           onClick={() =>
                             handleUpdateRequest(request, "approved")
                           }
@@ -406,6 +473,7 @@ export default function AllRequests() {
                         <Button
                           size="icon"
                           variant="outline"
+                          disabled={batchProcessing}
                           onClick={() =>
                             handleUpdateRequest(request, "declined")
                           }

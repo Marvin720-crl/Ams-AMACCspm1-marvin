@@ -71,6 +71,7 @@ export default function ManageUsers() {
 
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [batchProcessing, setBatchProcessing] = useState(false);
 
   const [isAddUserModalOpen, setAddUserModalOpen] = useState(false);
 
@@ -185,6 +186,31 @@ export default function ManageUsers() {
   }
 
   /* -----------------------------
+     APPROVE ALL PENDING
+  ----------------------------- */
+
+  const handleApproveAll = async () => {
+    const pending = users.filter(u => u.isApproved === false);
+    if (pending.length === 0) return;
+    if (!confirm(`Authorize all ${pending.length} pending registration requests?`)) return;
+
+    setBatchProcessing(true);
+    let successCount = 0;
+    try {
+      for (const u of pending) {
+        await approveUserAction(admin!.id, u.id);
+        successCount++;
+      }
+      toast.success(`Batch Success: Activated ${successCount} user accounts.`);
+      loadUsers();
+    } catch (e) {
+      toast.error("Batch processing failed.");
+    } finally {
+      setBatchProcessing(false);
+    }
+  };
+
+  /* -----------------------------
      FILTERING
   ----------------------------- */
 
@@ -257,7 +283,7 @@ export default function ManageUsers() {
   const totalUsers = users.length;
   const students = users.filter((u) => u.role === "student").length;
   const teachers = users.filter((u) => u.role === "teacher").length;
-  const pending = users.filter((u) => u.role === 'student' && u.isApproved === false).length;
+  const pending = users.filter((u) => u.isApproved === false).length;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
@@ -273,7 +299,17 @@ export default function ManageUsers() {
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
+          {pending > 0 && (
+            <Button 
+              onClick={handleApproveAll} 
+              disabled={batchProcessing}
+              className="h-12 rounded-xl bg-green-600 hover:bg-green-700 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl shadow-green-900/10"
+            >
+              {batchProcessing ? <Loader2 className="animate-spin h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+              Approve All Pending ({pending})
+            </Button>
+          )}
 
           <Button onClick={exportCSV} variant="outline" className="h-12 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
             <Download size={16} />
@@ -522,7 +558,7 @@ export default function ManageUsers() {
 
             {!loading && paginatedUsers.length === 0 && (
               <tr>
-                <td colSpan={5} className="text-center p-20 text-muted-foreground font-bold uppercase tracking-widest">No matching records found.</td>
+                <td colSpan={5} className="text-center p-20 text-muted-foreground font-bold uppercase tracking-widest text-xs opacity-40">No matching records found.</td>
               </tr>
             )}
 
