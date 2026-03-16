@@ -734,8 +734,13 @@ export async function endTermAction(termId: string) {
                 if (tasks.length === 0) return 0; 
                 let totalEarned = 0, totalPossible = 0;
                 tasks.forEach(t => {
-                    const sub = studentSubmissions.find(s => s.classworkId === t.id);
-                    totalEarned += sub?.grade || 0;
+                    const isExempted = t.exemptedStudentIds?.includes(enrollment.studentId);
+                    if (isExempted) {
+                        totalEarned += t.totalPoints;
+                    } else {
+                        const sub = studentSubmissions.find(s => s.classworkId === t.id);
+                        totalEarned += sub?.grade || 0;
+                    }
                     totalPossible += t.totalPoints;
                 });
                 return totalPossible > 0 ? (totalEarned / totalPossible) * 100 : 0;
@@ -834,25 +839,25 @@ export async function endTermAction(termId: string) {
         writeDb('chatmessages', updatedChatMessages)
     ]);
 
-    // NEW: Physical file system cleanup
+    // Physical file system cleanup
     try {
         const UPLOADS_BASE = path.join(process.cwd(), 'public', 'uploads');
         
         // Cleanup Submissions folders
         for (const subId of deletedSubIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'submissions', subId), { recursive: true, format: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'submissions', subId), { recursive: true, force: true }).catch(() => {});
         }
         
         // Cleanup Classwork and Materials folders
         for (const cwId of deletedCwIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'classwork', cwId), { recursive: true, format: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', cwId), { recursive: true, force: true }).catch(() => {});
         }
         for (const matId of deletedMatIds) {
-            await fs.rm(path.join(UPLOADS_BASE, 'classwork', matId), { recursive: true, format: true }).catch(() => {});
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', matId), { recursive: true, force: true }).catch(() => {});
         }
         
         // Total Communication Wipe (DMs and Group Chats Assets)
-        await fs.rm(path.join(UPLOADS_BASE, 'chat'), { recursive: true, format: true }).catch(() => {});
+        await fs.rm(path.join(UPLOADS_BASE, 'chat'), { recursive: true, force: true }).catch(() => {});
         await fs.mkdir(path.join(UPLOADS_BASE, 'chat'), { recursive: true }).catch(() => {});
     } catch (fsError) {
         console.error("FS Cleanup Error during end term:", fsError);

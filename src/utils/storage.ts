@@ -195,6 +195,15 @@ export interface BorrowRequest {
   dueDate?: string;
 }
 
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  type: 'mcq' | 'explanation';
+  options?: string[];
+  correctAnswer?: string;
+  points: number;
+}
+
 export interface Classwork {
   id: string;
   subjectId: string;
