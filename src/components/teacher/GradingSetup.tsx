@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -177,7 +178,7 @@ const enrolledStudents =
 users.filter(u=>enrolledIds.includes(u.id));
 
 const subjectClassworks =
-classworks.filter(cw=>cw.subjectId===subjectId);
+classworks.filter(cw=>cw.subjectId===subjectId && cw.status === 'published');
 
 const subjectAttendances = attendances.filter(a => a.subjectId === subjectId);
 const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
@@ -203,35 +204,20 @@ const latePoints = (lateCount / totalClassSessions) * 100;
 const computeAverage = (type:string)=>{
 
 const tasks =
-subjectClassworks.filter(cw=>cw.type===type && cw.status === 'published');
+subjectClassworks.filter(cw=>cw.type===type);
 
-if(tasks.length===0) return 0; // Default to 0 if no tasks exist
+if(tasks.length===0) return 0; // Start at 0% if no tasks exist
 
-let total = 0;
-let count = 0;
+let totalEarned = 0;
+let totalPossible = 0;
 
 tasks.forEach(task=>{
-
-const sub =
-studentSubmissions.find(
-s=>s.classworkId===task.id
-);
-
-if(sub && sub.status==='graded'){
-
-const earned = sub.grade || 0;
-const totalPoints = task.totalPoints || 100;
-
-total += (earned / totalPoints) * 100;
-
-count++;
-
-}
-
+const sub = studentSubmissions.find(s=>s.classworkId===task.id);
+totalEarned += sub?.grade || 0;
+totalPossible += task.totalPoints || 100;
 });
 
-// If tasks exist but student hasn't been graded for any, they get 0 for that category
-return count>0 ? total/tasks.length : 0; 
+return totalPossible > 0 ? (totalEarned / totalPossible) * 100 : 0; 
 
 };
 

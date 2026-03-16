@@ -705,19 +705,19 @@ export async function endTermAction(termId: string) {
             const studentAttendances = attendances.filter(a => a.studentId === enrollment.studentId && a.subjectId === subject.id);
             
             const getCompScore = (taskType: string) => {
-                const tasks = classworks.filter(cw => cw.subjectId === subject.id && cw.type === taskType);
-                if (tasks.length === 0) return 100;
-                let earned = 0, total = 0;
+                const tasks = classworks.filter(cw => cw.subjectId === subject.id && cw.type === taskType && cw.status === 'published');
+                if (tasks.length === 0) return 0; // Categories with no tasks start at 0%
+                let totalEarned = 0, totalPossible = 0;
                 tasks.forEach(t => {
                     const sub = studentSubmissions.find(s => s.classworkId === t.id);
-                    earned += sub?.grade || 0;
-                    total += t.totalPoints;
+                    totalEarned += sub?.grade || 0;
+                    totalPossible += t.totalPoints;
                 });
-                return total > 0 ? (earned / total) * 100 : 100;
+                return totalPossible > 0 ? (totalEarned / totalPossible) * 100 : 0;
             };
 
-            const attendanceScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'present').length / studentAttendances.length) * 100 : 100;
-            const lateScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'late').length / studentAttendances.length) * 100 : 100;
+            const attendanceScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'present').length / studentAttendances.length) * 100 : 0;
+            const lateScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'late').length / studentAttendances.length) * 100 : 0;
             
             const finalScore = (
                 (attendanceScore * (subjectWeights.attendance / 100)) +
