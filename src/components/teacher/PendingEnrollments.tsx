@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -27,6 +28,7 @@ const { user } = useAuth();
 
 const [enrollments,setEnrollments] = useState<any[]>([]);
 const [loading,setLoading] = useState(true);
+const [batchProcessing, setBatchProcessing] = useState(false);
 
 const [search,setSearch] = useState('');
 
@@ -157,6 +159,28 @@ toast.error(
 
 };
 
+/* Approve All */
+
+const handleApproveAll = async () => {
+    if (filtered.length === 0) return;
+    if (!confirm(`Are you sure you want to authorize all ${filtered.length} pending enrollment requests?`)) return;
+
+    setBatchProcessing(true);
+    let successCount = 0;
+    try {
+        for (const enrollment of filtered) {
+            await updateEnrollmentAction(enrollment.id, { status: 'approved' });
+            successCount++;
+        }
+        toast.success(`Batch Success: Authorized ${successCount} student(s) into their subjects.`);
+        loadEnrollments();
+    } catch (e) {
+        toast.error("Batch approval failed.");
+    } finally {
+        setBatchProcessing(false);
+    }
+};
+
 /* Loading */
 
 if(loading){
@@ -178,26 +202,28 @@ size={40}
 
 return(
 
-<div className="space-y-6">
+<div className="space-y-6 animate-in fade-in duration-500">
 
 {/* Header */}
 
-<div>
-
-<h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-
-<Users size={28}/>
-
-Pending Enrollments
-
-</h2>
-
-<p className="text-gray-500 text-sm">
-
-Review student enrollment requests
-
-</p>
-
+<div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
+    <div>
+        <h2 className="text-3xl font-black text-primary uppercase tracking-tighter flex items-center gap-3">
+            <Users size={32}/>
+            Pending Enrollments
+        </h2>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Review student enrollment requests</p>
+    </div>
+    {filtered.length > 0 && (
+        <button
+            onClick={handleApproveAll}
+            disabled={batchProcessing}
+            className="flex items-center gap-3 px-8 py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all shadow-xl shadow-green-900/10 active:scale-95 disabled:opacity-50"
+        >
+            {batchProcessing ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle size={18} />}
+            Approve All ({filtered.length})
+        </button>
+    )}
 </div>
 
 
@@ -329,6 +355,7 @@ View
 
 
 <button
+disabled={batchProcessing}
 onClick={()=>
 handleAction(
 enrollment.id,
@@ -343,6 +370,7 @@ hover:bg-green-700
 text-white
 rounded-lg
 text-sm
+disabled:opacity-50
 "
 >
 
@@ -353,6 +381,7 @@ Approve
 
 
 <button
+disabled={batchProcessing}
 onClick={()=>
 handleAction(
 enrollment.id,
@@ -367,6 +396,7 @@ hover:bg-red-700
 text-white
 rounded-lg
 text-sm
+disabled:opacity-50
 "
 >
 

@@ -31,6 +31,7 @@ const [requests,setRequests] = useState<any[]>([]);
 const [subjects, setSubjects] = useState<Subject[]>([]);
 const [loading,setLoading] = useState(true);
 const [processing,setProcessing] = useState<string | null>(null);
+const [batchProcessing, setBatchProcessing] = useState(false);
 
 /* -----------------------------
    LOAD REQUESTS
@@ -187,6 +188,71 @@ setProcessing(null);
 };
 
 /* -----------------------------
+   APPROVE ALL REQUESTS
+----------------------------- */
+
+const handleApproveAll = async () => {
+    if (requests.length === 0) return;
+    if (!confirm(`Are you sure you want to approve all ${requests.length} pending requests?`)) return;
+
+    setBatchProcessing(true);
+    let successCount = 0;
+
+    try {
+        for (const request of requests) {
+            // DETERMINE STATUS (PRESENT VS LATE)
+            let status: 'present' | 'late' = 'present';
+            const subject = subjects.find(s => s.id === request.subjectId);
+
+            if (subject && subject.id !== 'personal_use' && subject.id !== 'exam') {
+                const requestDate = new Date(request.startTime);
+                const dayName = requestDate.toLocaleDateString('en-US', { weekday: 'long' });
+                const schedule = subject.schedules?.find(s => s.day === dayName);
+
+                if (schedule && schedule.startTime) {
+                    const reqTimePart = request.startTime.split('T')[1];
+                    if (reqTimePart) {
+                        const [reqH, reqM] = reqTimePart.split(':').map(Number);
+                        const [schH, schM] = schedule.startTime.split(':').map(Number);
+                        
+                        const reqTotalMins = reqH * 60 + reqM;
+                        const schTotalMins = schH * 60 + schM;
+                        
+                        // If request start is more than 10 mins after class start
+                        if (reqTotalMins > schTotalMins + 10) {
+                            status = 'late';
+                        }
+                    }
+                }
+            }
+
+            await updateLabRequestAction(request.id, { status: 'approved' });
+
+            const attendanceEntry = {
+                studentId: request.studentId,
+                subjectId: request.subjectId,
+                date: new Date(request.startTime).toISOString(),
+                status: status,
+                timeIn: new Date(request.startTime).toLocaleTimeString('en-US', { hour12: false }),
+                sessionId: `SESS-REQ-${request.id}`,
+                locationId: request.labId,
+                locationType: 'lab' as const,
+                pcId: request.pcId
+            };
+
+            await addAttendanceAction(attendanceEntry);
+            successCount++;
+        }
+        toast.success(`Batch Action Complete: ${successCount} requests approved.`);
+        loadRequests();
+    } catch (e) {
+        toast.error("Batch processing encountered an error.");
+    } finally {
+        setBatchProcessing(false);
+    }
+};
+
+/* -----------------------------
    DECLINE REQUEST
 ----------------------------- */
 
@@ -280,15 +346,24 @@ No pending requests
 
 return(
 
-<div>
+<div className="animate-in fade-in duration-500">
 
-<h2 className="text-2xl font-semibold mb-2">
-Pending Requests
-</h2>
-
-<p className="text-muted-foreground mb-8">
-Review and approve lab requests from students
-</p>
+<div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
+    <div>
+        <h2 className="text-3xl font-black text-primary uppercase tracking-tighter leading-none">Pending Requests</h2>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Review student lab session requests</p>
+    </div>
+    {requests.length > 0 && (
+        <button
+            onClick={handleApproveAll}
+            disabled={batchProcessing}
+            className="flex items-center gap-3 px-8 py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest transition-all shadow-xl shadow-green-900/10 active:scale-95 disabled:opacity-50"
+        >
+            {batchProcessing ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle size={18} />}
+            Approve All ({requests.length})
+        </button>
+    )}
+</div>
 
 <div className="space-y-4">
 
@@ -386,7 +461,7 @@ Reason:
 
 <button
 
-disabled={processing===request.id}
+disabled={processing===request.id || batchProcessing}
 
 onClick={()=>handleApprove(request)}
 
@@ -417,7 +492,7 @@ Approve
 
 <button
 
-disabled={processing===request.id}
+disabled={processing===request.id || batchProcessing}
 
 onClick={()=>handleDecline(request.id)}
 
