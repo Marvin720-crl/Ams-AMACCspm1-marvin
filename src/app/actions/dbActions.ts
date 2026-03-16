@@ -697,7 +697,7 @@ export async function endTermAction(termId: string) {
     for (const subject of termSubjects) {
         const subjectEnrollments = enrollments.filter(e => e.subjectId === subject.id && e.status === 'approved');
         const subjectWeights = weights.find(w => w.subjectId === subject.id) || {
-            attendance: 10, late: 5, activities: 20, quizzes: 20, performance: 25, finalOutput: 20
+            attendance: 15, activities: 20, quizzes: 20, performance: 25, finalOutput: 20, lateMultiplier: 50, absentMultiplier: 0
         };
         
         for (const enrollment of subjectEnrollments) {
@@ -716,12 +716,20 @@ export async function endTermAction(termId: string) {
                 return totalPossible > 0 ? (totalEarned / totalPossible) * 100 : 0;
             };
 
-            const attendanceScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'present').length / studentAttendances.length) * 100 : 0;
-            const lateScore = studentAttendances.length > 0 ? (studentAttendances.filter(a => a.status === 'late').length / studentAttendances.length) * 100 : 0;
+            const lateVal = subjectWeights.lateMultiplier || 50;
+            const uniqueSessions = Array.from(new Set(attendances.filter(a => a.subjectId === subject.id).map(a => a.sessionId || a.date)));
+            const totalClassSessions = uniqueSessions.length || 1;
+
+            const attPoints = studentAttendances.reduce((acc, a) => {
+                if (a.status === 'present') return acc + 1;
+                if (a.status === 'late') return acc + (lateVal / 100);
+                return acc;
+            }, 0);
+
+            const attendanceScore = (attPoints / totalClassSessions) * 100;
             
             const finalScore = (
                 (attendanceScore * (subjectWeights.attendance / 100)) +
-                (lateScore * (subjectWeights.late / 100)) +
                 (getCompScore('activity') * (subjectWeights.activities / 100)) +
                 (getCompScore('quiz') * (subjectWeights.quizzes / 100)) +
                 (getCompScore('performance') * (subjectWeights.performance / 100)) +

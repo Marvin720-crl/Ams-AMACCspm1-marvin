@@ -240,11 +240,12 @@ export interface Submission {
 export interface GradingWeights {
   subjectId: string;
   attendance: number;
-  late: number;
   activities: number;
   quizzes: number;
   performance: number;
   finalOutput: number;
+  lateMultiplier: number; // 0-100% value of a present mark
+  absentMultiplier: number; // 0-100% (usually 0)
 }
 
 export interface ExamScore {

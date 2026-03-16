@@ -51,7 +51,8 @@ SelectValue
 import {
 Loader2,
 Save,
-Download
+Download,
+AlertCircle
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -134,16 +135,17 @@ weightsList.find(w=>w.subjectId===subject.id);
 setWeights(
 found || {
 subjectId:subject.id,
-attendance:10,
-late:5,
+attendance:15,
 activities:20,
 quizzes:20,
 performance:25,
-finalOutput:20
+finalOutput:20,
+lateMultiplier: 50,
+absentMultiplier: 0
 }
 );
 
-loadStudentsPerformance(subject.id);
+loadStudentsPerformance(subject.id, found);
 
 };
 
@@ -152,7 +154,8 @@ loadStudentsPerformance(subject.id);
 ------------------------------ */
 
 const loadStudentsPerformance = async (
-subjectId:string
+subjectId:string,
+activeWeights?: GradingWeights
 )=>{
 
 const [
@@ -184,6 +187,10 @@ const subjectAttendances = attendances.filter(a => a.subjectId === subjectId);
 const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
 const totalClassSessions = uniqueSessions.length || 1;
 
+// Multipliers
+const lateVal = activeWeights?.lateMultiplier ?? 50;
+const absentVal = activeWeights?.absentMultiplier ?? 0;
+
 const results = enrolledStudents.map(student=>{
 
 const studentAttendances =
@@ -194,12 +201,14 @@ a=>a.studentId===student.id && a.subjectId===subjectId
 const studentSubmissions =
 submissions.filter(s=>s.studentId===student.id);
 
-const presentCount = studentAttendances.filter(a => a.status === 'present').length;
-const lateCount = studentAttendances.filter(a => a.status === 'late').length;
+// Point accumulation based on status
+const attPoints = studentAttendances.reduce((acc, a) => {
+    if (a.status === 'present') return acc + 1;
+    if (a.status === 'late') return acc + (lateVal / 100);
+    return acc + (absentVal / 100);
+}, 0);
 
-// Smart Rate: Present=100%, Late=80%, Absent=0%
-const attendancePoints = ((presentCount * 1 + lateCount * 0.8) / totalClassSessions) * 100;
-const latePoints = (lateCount / totalClassSessions) * 100;
+const attendanceScore = (attPoints / totalClassSessions) * 100;
 
 const computeAverage = (type:string)=>{
 
@@ -225,8 +234,7 @@ return{
 
 ...student,
 
-attendancePoints,
-latePoints,
+attendanceScore,
 
 activityScore:computeAverage('activity'),
 quizScore:computeAverage('quiz'),
@@ -272,6 +280,10 @@ await updateGradingWeightsAction(weights);
 
 toast.success("Grading system deployed");
 
+if (selectedSubject) {
+    loadStudentsPerformance(selectedSubject.id, weights);
+}
+
 setIsSaving(false);
 
 };
@@ -286,9 +298,7 @@ if(!weights) return 0;
 
 const total = (
 
-(student.attendancePoints * (weights.attendance/100)) +
-
-(student.latePoints * (weights.late/100)) +
+(student.attendanceScore * (weights.attendance/100)) +
 
 (student.activityScore * (weights.activities/100)) +
 
@@ -354,7 +364,7 @@ return(
 
 return(
 
-<div className="space-y-8">
+<div className="space-y-8 animate-in fade-in duration-500">
 
 {/* HEADER */}
 
@@ -362,17 +372,17 @@ return(
 
 <div>
 
-<h1 className="text-3xl font-bold text-primary">
+<h1 className="text-4xl font-black text-primary uppercase tracking-tighter leading-none">
 Grading Console
 </h1>
 
-<p className="text-sm text-muted-foreground">
-Configure grading and view student performance
+<p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-2">
+Academic Evaluation & Weight Configuration
 </p>
 
 </div>
 
-<div className="w-full md:w-64">
+<div className="w-full md:w-80">
 
 <Select
 value={selectedSubject?.id}
@@ -383,14 +393,14 @@ subjects.find(s=>s.id===v)!
 }
 >
 
-<SelectTrigger>
-<SelectValue placeholder="Select Subject"/>
+<SelectTrigger className="h-14 rounded-2xl border-primary/10 shadow-sm font-bold text-sm">
+<SelectValue placeholder="Select Course Load"/>
 </SelectTrigger>
 
-<SelectContent>
+<SelectContent className="rounded-2xl">
 
 {subjects.map(s=>(
-<SelectItem key={s.id} value={s.id}>
+<SelectItem key={s.id} value={s.id} className="font-bold">
 {s.name}
 </SelectItem>
 ))}
@@ -405,86 +415,114 @@ subjects.find(s=>s.id===v)!
 
 {/* TABS */}
 
-<Tabs defaultValue="weights">
+<Tabs defaultValue="weights" className="w-full">
 
-<TabsList>
+<TabsList className="bg-white border-2 border-primary/5 h-14 p-1.5 rounded-full mb-8 inline-flex">
 
-<TabsTrigger value="weights">
+<TabsTrigger value="weights" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
 Weight Distribution
 </TabsTrigger>
 
-<TabsTrigger value="performance">
-Student Performance
+<TabsTrigger value="performance" className="rounded-full font-black uppercase text-[10px] tracking-widest px-8 data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
+Live Grade Ledger
 </TabsTrigger>
 
 </TabsList>
 
 {/* WEIGHTS TAB */}
 
-<TabsContent value="weights">
+<TabsContent value="weights" className="mt-0">
 
-<Card>
+<Card className="rounded-[3rem] border-none shadow-2xl overflow-hidden bg-white">
+<div className="h-3 bg-primary" />
+<CardHeader className="p-10 pb-6">
 
-<CardHeader>
-
-<CardTitle>
-Weight Configuration
+<CardTitle className="text-2xl font-black uppercase tracking-tight">
+WEIGHT CONFIGURATION
 </CardTitle>
 
-<CardDescription>
+<CardDescription className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
 Define grading system for {selectedSubject?.name}
 </CardDescription>
 
 </CardHeader>
 
-<CardContent className="space-y-6">
+<CardContent className="p-10 pt-0 space-y-12">
 
 {weights && (
 
-<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+<div className="space-y-10">
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
 
-{Object.entries(weights)
-.filter(([key])=>key!=="subjectId")
-.map(([key,value])=>(
-<div key={key}>
+    <div className="space-y-2">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Attendance</Label>
+        <Input type="number" value={weights.attendance} onChange={(e)=>setWeights({...weights, attendance: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+    </div>
 
-<Label className="capitalize">
-{key}
-</Label>
+    <div className="space-y-2">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Activities</Label>
+        <Input type="number" value={weights.activities} onChange={(e)=>setWeights({...weights, activities: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+    </div>
 
-<Input
-type="number"
-value={value}
-onChange={(e)=>
-setWeights({
-...weights,
-[key]:parseInt(e.target.value)
-} as any)
-}
-/>
+    <div className="space-y-2">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Quizzes</Label>
+        <Input type="number" value={weights.quizzes} onChange={(e)=>setWeights({...weights, quizzes: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+    </div>
 
-</div>
-))
+    <div className="space-y-2">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Performance</Label>
+        <Input type="number" value={weights.performance} onChange={(e)=>setWeights({...weights, performance: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+    </div>
 
-}
+    <div className="space-y-2">
+        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">FinalOutput</Label>
+        <Input type="number" value={weights.finalOutput} onChange={(e)=>setWeights({...weights, finalOutput: parseInt(e.target.value)} as any)} className="h-14 rounded-2xl border-primary/10 font-black text-xl text-center bg-primary/[0.02]" />
+    </div>
 
+    </div>
+
+    <div className="p-8 bg-muted/20 rounded-[2.5rem] border-2 border-primary/5 space-y-8">
+        <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><AlertCircle size={18}/></div>
+            <h3 className="font-black text-sm uppercase tracking-widest text-foreground">Attendance Policy Rules</h3>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+                <Label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">LATE MULTIPLIER (%)</Label>
+                <div className="flex items-center gap-4">
+                    <Input type="number" min="0" max="100" value={weights.lateMultiplier} onChange={(e)=>setWeights({...weights, lateMultiplier: parseInt(e.target.value)} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
+                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.lateMultiplier}%</span> ng Attendance point kung sila ay mamarkahan bilang "Late".</p>
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                <Label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">ABSENT MULTIPLIER (%)</Label>
+                <div className="flex items-center gap-4">
+                    <Input type="number" min="0" max="100" value={weights.absentMultiplier} onChange={(e)=>setWeights({...weights, absentMultiplier: parseInt(e.target.value)} as any)} className="h-12 w-24 rounded-xl border-primary/10 font-bold text-center" />
+                    <p className="text-xs font-medium text-muted-foreground leading-relaxed">Estudyante gets <span className="font-black text-primary">{weights.absentMultiplier}%</span> kung sila ay "Absent" (karaniwang 0).</p>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 )}
 
-<div className="flex justify-end">
+<div className="flex justify-end pt-6">
 
 <Button
 onClick={handleSaveWeights}
 disabled={isSaving}
+className="h-16 px-12 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-[0.2em] shadow-2xl shadow-primary/20 transition-all active:scale-95 gap-3"
 >
 
 {isSaving
-? <Loader2 className="animate-spin"/>
-: <Save size={16}/>
+? <Loader2 className="animate-spin h-5 w-5"/>
+: <Save size={20}/>
 }
 
-Save Grading
+Deploy Grading Protocol
 
 </Button>
 
@@ -498,20 +536,20 @@ Save Grading
 
 {/* PERFORMANCE TAB */}
 
-<TabsContent value="performance">
+<TabsContent value="performance" className="mt-0">
 
-<Card>
-
-<CardHeader className="flex flex-row justify-between items-center">
+<Card className="rounded-[3rem] border-none shadow-2xl overflow-hidden bg-white">
+<div className="h-3 bg-primary" />
+<CardHeader className="p-10 flex flex-row justify-between items-center border-b border-primary/5">
 
 <div>
 
-<CardTitle>
-Student Performance
+<CardTitle className="text-2xl font-black uppercase tracking-tight text-primary">
+Live Grade Ledger
 </CardTitle>
 
-<CardDescription>
-Live computed grades
+<CardDescription className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+Automated computation based on active weights
 </CardDescription>
 
 </div>
@@ -519,40 +557,41 @@ Live computed grades
 <Button
 variant="outline"
 onClick={()=>window.print()}
+className="rounded-full h-12 px-6 font-black uppercase text-[10px] tracking-widest gap-2 border-primary/10"
 >
 
 <Download size={16}/>
-Export
+Export Ledger
 
 </Button>
 
 </CardHeader>
 
-<CardContent className="overflow-x-auto">
+<CardContent className="p-0 overflow-x-auto no-scrollbar">
 
-<table className="w-full text-sm">
+<table className="w-full">
 
 <thead>
 
-<tr className="text-left border-b">
+<tr className="bg-primary/5 border-b border-primary/5">
 
-<th className="py-3">Student</th>
+<th className="py-6 px-10 text-left font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">Identified Student</th>
 
-<th>Attendance</th>
-<th>Activities</th>
-<th>Quiz</th>
-<th>Performance</th>
-<th>Final</th>
+<th className="py-6 text-center font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">Attendance</th>
+<th className="py-6 text-center font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">Activities</th>
+<th className="py-6 text-center font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">Quiz</th>
+<th className="py-6 text-center font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">Performance</th>
+<th className="py-6 text-center font-black uppercase text-[10px] tracking-[0.2em] text-muted-foreground">FinalOutput</th>
 
-<th className="text-right">
-Final Grade
+<th className="py-6 px-10 text-right font-black uppercase text-[10px] tracking-[0.2em] text-primary">
+Final Rating
 </th>
 
 </tr>
 
 </thead>
 
-<tbody>
+<tbody className="divide-y divide-primary/5">
 
 {students.map(student=>{
 
@@ -561,30 +600,32 @@ computeFinalGrade(student);
 
 return(
 
-<tr key={student.id} className="border-b">
+<tr key={student.id} className="hover:bg-primary/[0.02] transition-colors">
 
-<td className="py-3">
+<td className="py-6 px-10">
 
-<div className="font-medium">
+<div className="font-black text-foreground uppercase tracking-tight">
 {student.name}
 </div>
 
-<div className="text-xs text-muted-foreground">
+<div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
 {student.id}
 </div>
 
 </td>
 
-<td>{student.attendancePoints.toFixed(0)}%</td>
-<td>{student.activityScore.toFixed(0)}%</td>
-<td>{student.quizScore.toFixed(0)}%</td>
-<td>{student.performanceScore.toFixed(0)}%</td>
-<td>{student.finalOutputScore.toFixed(0)}%</td>
+<td className="text-center font-bold text-slate-600">{student.attendanceScore.toFixed(0)}%</td>
+<td className="text-center font-bold text-slate-600">{student.activityScore.toFixed(0)}%</td>
+<td className="text-center font-bold text-slate-600">{student.quizScore.toFixed(0)}%</td>
+<td className="text-center font-bold text-slate-600">{student.performanceScore.toFixed(0)}%</td>
+<td className="text-center font-bold text-slate-600">{student.finalOutputScore.toFixed(0)}%</td>
 
-<td className="text-right font-bold">
+<td className="py-6 px-10 text-right">
 
-{total}%  
-({getGradeScale(total)})
+<div className="flex flex-col items-end">
+    <span className="text-2xl font-black text-primary tracking-tighter">{total}%</span>
+    <span className="text-sm font-black text-accent">{getGradeScale(total)}</span>
+</div>
 
 </td>
 
