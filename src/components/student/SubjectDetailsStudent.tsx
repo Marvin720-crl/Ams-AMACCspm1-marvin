@@ -14,7 +14,10 @@ import {
   User,
   BookOpen,
   Calendar as CalendarIcon,
-  QrCode
+  QrCode,
+  CheckCircle,
+  Clock,
+  XCircle
 } from 'lucide-react';
 
 import {
@@ -43,6 +46,7 @@ export default function SubjectDetailsStudent({
   const [attendances, setAttendances] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
+  const [totalSessions, setTotalSessions] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -61,6 +65,10 @@ export default function SubjectDetailsStudent({
       setError("");
 
       const allAttendances = await getAttendancesAction();
+
+      const subjectAttendances = allAttendances.filter(a => a.subjectId === subject.id);
+      const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
+      setTotalSessions(uniqueSessions.length);
 
       const myAttendances = allAttendances.filter(
         (a) =>
@@ -106,14 +114,14 @@ export default function SubjectDetailsStudent({
     (a) => a.status === "late"
   ).length;
 
-  const totalClasses = attendances.length;
+  const explicitAbsent = attendances.filter(a => a.status === 'absent').length;
+  const attendedSessions = new Set(attendances.filter(a => a.status !== 'absent').map(a => a.sessionId || a.date)).size;
+  const implicitAbsent = Math.max(0, totalSessions - attendedSessions);
+  const absentCount = implicitAbsent + explicitAbsent;
 
-  const attendanceRate =
-    totalClasses === 0
+  const attendanceRate = totalSessions === 0
       ? 0
-      : Math.round(
-          ((presentCount + lateCount) / totalClasses) * 100
-        );
+      : Math.round(((presentCount * 1 + lateCount * 0.8) / totalSessions) * 100);
 
   const qrValue = user.id;
 
@@ -219,7 +227,7 @@ export default function SubjectDetailsStudent({
 
           <CardContent className="p-8 flex flex-col md:flex-row items-center gap-8">
 
-            <div className="w-32 h-32 rounded-3xl bg-muted flex items-center justify-center overflow-hidden">
+            <div className="w-32 h-32 rounded-3xl bg-muted flex items-center justify-center overflow-hidden shadow-inner">
 
               {user.profilePic ? (
 
@@ -239,34 +247,20 @@ export default function SubjectDetailsStudent({
 
             <div>
 
-              <h3 className="text-3xl font-bold">
+              <h3 className="text-3xl font-black uppercase tracking-tight">
                 {user.name}
               </h3>
 
-              <div className="flex gap-6 mt-4 text-sm">
+              <div className="flex gap-6 mt-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
 
                 <div>
-
-                  <p className="text-muted-foreground">
-                    Student ID
-                  </p>
-
-                  <p className="font-semibold">
-                    {user.id}
-                  </p>
-
+                  <p>Student ID</p>
+                  <p className="text-foreground text-sm">{user.id}</p>
                 </div>
 
                 <div>
-
-                  <p className="text-muted-foreground">
-                    Year Level
-                  </p>
-
-                  <p className="font-semibold">
-                    Year {user.year}
-                  </p>
-
+                  <p>Year Level</p>
+                  <p className="text-foreground text-sm">Year {user.year}</p>
                 </div>
 
               </div>
@@ -283,13 +277,13 @@ export default function SubjectDetailsStudent({
 
           {/* SUBJECT INFO */}
 
-          <Card>
+          <Card className="rounded-[2rem]">
 
             <CardHeader>
 
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-3 font-black uppercase text-sm tracking-widest text-primary">
 
-                <BookOpen className="w-5 h-5 text-primary"/>
+                <BookOpen className="w-5 h-5"/>
 
                 Subject Information
 
@@ -297,32 +291,20 @@ export default function SubjectDetailsStudent({
 
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
 
               <div>
-
-                <p className="text-sm text-muted-foreground">
-                  Instructor
-                </p>
-
-                <p className="font-semibold">
-                  {subject.teacherName}
-                </p>
-
+                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Instructor</p>
+                <p className="font-bold text-lg">{subject.teacherName}</p>
               </div>
 
               <div>
-
-                <p className="text-sm text-muted-foreground">
-                  Schedule
-                </p>
-
+                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">Schedule</p>
                 {subject.schedules?.map((s,i)=>(
-                  <p key={i} className="font-semibold">
+                  <p key={i} className="font-bold">
                     {s.day} • {s.startTime}
                   </p>
                 ))}
-
               </div>
 
             </CardContent>
@@ -331,13 +313,13 @@ export default function SubjectDetailsStudent({
 
           {/* ATTENDANCE METRICS */}
 
-          <Card>
+          <Card className="rounded-[2rem]">
 
             <CardHeader>
 
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-3 font-black uppercase text-sm tracking-widest text-primary">
 
-                <CalendarIcon className="w-5 h-5 text-primary"/>
+                <CalendarIcon className="w-5 h-5"/>
 
                 Attendance Metrics
 
@@ -350,59 +332,41 @@ export default function SubjectDetailsStudent({
               {loading ? (
 
                 <div className="grid grid-cols-3 gap-4">
-
                   <Skeleton className="h-20"/>
                   <Skeleton className="h-20"/>
                   <Skeleton className="h-20"/>
-
                 </div>
 
               ) : error ? (
 
-                <p className="text-red-500 text-sm">
-                  {error}
-                </p>
+                <p className="text-red-500 text-sm">{error}</p>
 
               ) : (
 
-                <div className="grid grid-cols-3 gap-4 text-center">
+                <div className="space-y-8">
+                  <div className="grid grid-cols-3 gap-4 text-center">
 
-                  <div className="p-4 rounded-xl bg-green-50">
+                    <div className="p-4 rounded-2xl bg-green-50 border border-green-100">
+                      <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-1">Present</p>
+                      <p className="text-2xl font-black text-green-700">{presentCount}</p>
+                    </div>
 
-                    <p className="text-xs text-green-600">
-                      Present
-                    </p>
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+                      <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">Late</p>
+                      <p className="text-2xl font-black text-amber-700">{lateCount}</p>
+                    </div>
 
-                    <p className="text-3xl font-bold text-green-700">
-                      {presentCount}
-                    </p>
-
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-yellow-50">
-
-                    <p className="text-xs text-yellow-600">
-                      Late
-                    </p>
-
-                    <p className="text-3xl font-bold text-yellow-700">
-                      {lateCount}
-                    </p>
+                    <div className="p-4 rounded-2xl bg-red-50 border border-red-100">
+                      <p className="text-[10px] font-black text-red-600 uppercase tracking-widest mb-1">Absent</p>
+                      <p className="text-2xl font-black text-red-700">{absentCount}</p>
+                    </div>
 
                   </div>
 
-                  <div className="p-4 rounded-xl bg-blue-50">
-
-                    <p className="text-xs text-blue-600">
-                      Rate
-                    </p>
-
-                    <p className="text-3xl font-bold text-blue-700">
-                      {attendanceRate}%
-                    </p>
-
+                  <div className="text-center pt-6 border-t border-primary/5">
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">Overall Standing</p>
+                    <p className="text-5xl font-black text-primary tracking-tighter">{attendanceRate}%</p>
                   </div>
-
                 </div>
 
               )}

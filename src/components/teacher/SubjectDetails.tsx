@@ -41,6 +41,7 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
   const [attendances, setAttendances] = useState<Attendance[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [totalSessions, setTotalSessions] = useState(0);
 
   const [currentPage, setCurrentPage] = useState(1);
   const studentsPerPage = 9;
@@ -73,6 +74,11 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
     setEnrolledStudents(students);
     setAttendances(allAttendances);
 
+    // Calculate total distinct classes conducted for this subject
+    const subjectAttendances = allAttendances.filter(a => a.subjectId === subject.id);
+    const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
+    setTotalSessions(uniqueSessions.length);
+
     setLoading(false);
 
   };
@@ -90,12 +96,16 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
     const late =
       studentAttendances.filter(a => a.status === 'late').length;
 
-    const absent =
+    const explicitAbsent =
       studentAttendances.filter(a => a.status === 'absent').length;
 
-    const total = studentAttendances.length;
+    // Smart Absent Logic: Classes Conducted - (Present + Late records)
+    const attendedSessions = new Set(studentAttendances.filter(a => a.status !== 'absent').map(a => a.sessionId || a.date)).size;
+    const implicitAbsent = Math.max(0, totalSessions - attendedSessions);
+    
+    const absent = implicitAbsent + explicitAbsent;
 
-    return { present, late, absent, total };
+    return { present, late, absent, total: totalSessions || 1 };
 
   };
 
@@ -202,16 +212,14 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
                     const stats =
                       getStudentAttendanceStats(student.id);
 
-                    const rate =
-                      stats.total > 0
-                        ? Math.round(((stats.present + stats.late) / stats.total) * 100)
-                        : 0;
+                    // Rate: Present=100%, Late=80%, Absent=0%
+                    const rate = Math.round(((stats.present * 1 + stats.late * 0.8) / stats.total) * 100);
 
                     return (
 
                       <Card
                         key={student.id}
-                        className="cursor-pointer hover:shadow-md transition"
+                        className="cursor-pointer hover:shadow-md transition bg-white rounded-xl overflow-hidden border-primary/5"
                         onClick={() => setSelectedStudent(student)}
                       >
 
@@ -227,6 +235,7 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
 
                                 <img
                                   src={student.profilePic}
+                                  alt={student.name}
                                   className="w-full h-full object-cover"
                                 />
 
@@ -256,55 +265,33 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
 
                           {/* Stats */}
 
-                          <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="grid grid-cols-3 gap-2 text-center py-4 border-y border-primary/5">
 
                             <div className="text-green-600">
-
                               <CheckCircle size={16} className="mx-auto mb-1" />
-
-                              <p className="font-bold">
-                                {stats.present}
-                              </p>
-
+                              <p className="font-bold text-lg">{stats.present}</p>
                             </div>
 
                             <div className="text-amber-600">
-
                               <Clock size={16} className="mx-auto mb-1" />
-
-                              <p className="font-bold">
-                                {stats.late}
-                              </p>
-
+                              <p className="font-bold text-lg">{stats.late}</p>
                             </div>
 
                             <div className="text-red-600">
-
                               <XCircle size={16} className="mx-auto mb-1" />
-
-                              <p className="font-bold">
-                                {stats.absent}
-                              </p>
-
+                              <p className="font-bold text-lg">{stats.absent}</p>
                             </div>
 
                           </div>
 
-                          {stats.total > 0 && (
-
-                            <div className="text-center pt-2 border-t">
-
-                              <p className="text-xs text-muted-foreground">
-                                Attendance Rate
-                              </p>
-
-                              <p className="font-bold text-primary text-lg">
-                                {rate}%
-                              </p>
-
-                            </div>
-
-                          )}
+                          <div className="text-center pt-2">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">
+                              Attendance Rate
+                            </p>
+                            <p className="font-black text-primary text-2xl tracking-tighter">
+                              {rate}%
+                            </p>
+                          </div>
 
                         </CardContent>
 

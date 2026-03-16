@@ -16,7 +16,8 @@ getSubmissionsAction
 
 import {
 Subject,
-GradingWeights
+GradingWeights,
+Attendance
 } from '@/utils/storage';
 
 import {
@@ -178,6 +179,10 @@ users.filter(u=>enrolledIds.includes(u.id));
 const subjectClassworks =
 classworks.filter(cw=>cw.subjectId===subjectId);
 
+const subjectAttendances = attendances.filter(a => a.subjectId === subjectId);
+const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
+const totalClassSessions = uniqueSessions.length || 1;
+
 const results = enrolledStudents.map(student=>{
 
 const studentAttendances =
@@ -188,27 +193,19 @@ a=>a.studentId===student.id && a.subjectId===subjectId
 const studentSubmissions =
 submissions.filter(s=>s.studentId===student.id);
 
-const totalSessions =
-studentAttendances.length || 1;
+const presentCount = studentAttendances.filter(a => a.status === 'present').length;
+const lateCount = studentAttendances.filter(a => a.status === 'late').length;
 
-const present =
-studentAttendances.filter(a=>a.status==='present').length;
-
-const late =
-studentAttendances.filter(a=>a.status==='late').length;
-
-const attendancePoints =
-(present / totalSessions) * 100;
-
-const latePoints =
-(late / totalSessions) * 100;
+// Smart Rate: Present=100%, Late=80%, Absent=0%
+const attendancePoints = ((presentCount * 1 + lateCount * 0.8) / totalClassSessions) * 100;
+const latePoints = (lateCount / totalClassSessions) * 100;
 
 const computeAverage = (type:string)=>{
 
 const tasks =
-subjectClassworks.filter(cw=>cw.type===type);
+subjectClassworks.filter(cw=>cw.type===type && cw.status === 'published');
 
-if(tasks.length===0) return 100;
+if(tasks.length===0) return 0; // Default to 0 if no tasks exist
 
 let total = 0;
 let count = 0;
@@ -233,7 +230,8 @@ count++;
 
 });
 
-return count>0 ? total/count : 0;
+// If tasks exist but student hasn't been graded for any, they get 0 for that category
+return count>0 ? total/tasks.length : 0; 
 
 };
 
@@ -475,7 +473,7 @@ onChange={(e)=>
 setWeights({
 ...weights,
 [key]:parseInt(e.target.value)
-})
+} as any)
 }
 />
 
