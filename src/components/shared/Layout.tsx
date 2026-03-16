@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   Home, Book, FileText, Calendar, Users, Settings, LogOut,
-  BookOpen, BarChart3, FileCheck, Menu, X, Monitor, MapPin, Scan, GraduationCap, MessageCircle, School, ShieldAlert, HelpCircle, Palette, UserPlus, ClipboardList, Smartphone
+  BookOpen, BarChart3, FileCheck, Menu, X, Monitor, MapPin, Scan, GraduationCap, MessageCircle, School, ShieldAlert, HelpCircle, Palette, UserPlus, ClipboardList, Smartphone, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
@@ -34,8 +34,10 @@ export default function Layout({ children, currentView, onNavigate }: LayoutProp
           { id: 'view-card', label: 'GRADE SLIP', icon: GraduationCap },
           { id: 'subjects', label: 'MY SUBJECTS', icon: Smartphone },
           { id: 'classwork', label: 'CLASSWORK', icon: ClipboardList },
+          { id: 'enroll', label: 'ENROLL SUBJECT', icon: UserPlus },
           { id: 'make-request', label: 'MAKE REQUEST', icon: FileText },
           { id: 'my-requests', label: 'MY REQUESTS', icon: FileCheck },
+          { id: 'my-sessions', label: 'MY SESSIONS', icon: Clock },
           { id: 'library', label: 'LIBRARY', icon: BookOpen },
         ];
       case 'teacher':
