@@ -528,7 +528,7 @@ export async function deleteClassworkAction(id: string) {
     await writeDb('classworks', classworks);
     
     let submissions = await readDb('submissions');
-    submissions = submissions.filter((s: any) => s.classworkId !== id);
+    submissions = submissions.filter((s: any) => s.classworkId === id);
     await writeDb('submissions', submissions);
     return { success: true };
 }
@@ -661,7 +661,7 @@ export async function endTermAction(termId: string) {
     if (termIndex === -1 || terms[termIndex].status === 'ended') return;
 
     // Phase 1: Compute and Archive Grades
-    const [enrollments, users, subjects, weights, classworks, submissions, attendances, records] = await Promise.all([
+    const [enrollments, users, subjects, weights, classworks, submissions, attendances, records, conversations, chatmessages] = await Promise.all([
         getEnrollmentsAction(),
         getUsersAction(),
         getSubjectsAction(),
@@ -669,7 +669,9 @@ export async function endTermAction(termId: string) {
         getClassworksAction(),
         getSubmissionsAction(),
         getAttendancesAction(),
-        getAcademicRecordsAction()
+        getAcademicRecordsAction(),
+        readDb('conversations'),
+        readDb('chatmessages')
     ]);
 
     const termSubjects = subjects.filter(s => s.termId === termId);
@@ -763,6 +765,12 @@ export async function endTermAction(termId: string) {
     const updatedAttendances = attendances.filter(a => !termSubjectsIds.includes(a.subjectId));
     const updatedWeights = weights.filter(w => !termSubjectsIds.includes(w.subjectId));
     
+    // Chat & Messages Cleanup
+    const conversationsToDelete = conversations.filter((c: any) => c.subjectId && termSubjectsIds.includes(c.subjectId));
+    const convIdsToDelete = conversationsToDelete.map((c: any) => c.id);
+    const updatedConversations = conversations.filter((c: any) => !(c.subjectId && termSubjectsIds.includes(c.subjectId)));
+    const updatedChatMessages = chatmessages.filter((m: any) => !convIdsToDelete.includes(m.conversationId));
+
     // Fetch and filter others that weren't in the initial Promise.all for safety
     const allMaterials = await getMaterialsAction();
     const updatedMaterials = allMaterials.filter(m => !termSubjectsIds.includes(m.subjectId));
@@ -782,14 +790,16 @@ export async function endTermAction(termId: string) {
         writeDb('attendance', updatedAttendances),
         writeDb('labrequests', updatedRequests),
         writeDb('reservations', updatedReservations),
-        writeDb('gradingweights', updatedWeights)
+        writeDb('gradingweights', updatedWeights),
+        writeDb('conversations', updatedConversations),
+        writeDb('chatmessages', updatedChatMessages)
     ]);
 
     await addAuditLogAction({
         userId: 'admin',
         userName: 'System',
         action: 'TERM_ARCHIVED_AND_CLEANED',
-        details: `Trimester ${terms[termIndex].name} finalized. Records preserved, live data wiped.`
+        details: `Trimester ${terms[termIndex].name} finalized. Records preserved, live data and chats wiped.`
     });
 }
 
