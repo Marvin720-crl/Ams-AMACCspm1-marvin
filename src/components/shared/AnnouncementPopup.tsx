@@ -75,7 +75,7 @@ export default function AnnouncementPopup() {
 
     return (
         <Dialog open={isOpen} onOpenChange={(val) => { if(!val) handleDismiss(); }}>
-            <DialogContent className="sm:max-w-lg p-0 overflow-hidden border-none rounded-[3rem] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] z-[150] bg-white">
+            <DialogContent className="sm:max-w-2xl md:max-w-3xl p-0 overflow-hidden border-none rounded-[3rem] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] z-[150] bg-white">
                 <div className="bg-primary p-12 text-white relative overflow-hidden">
                     {/* Decorative Background Elements */}
                     <div className="absolute -top-10 -right-10 opacity-10 rotate-12 pointer-events-none">
