@@ -682,13 +682,18 @@ export async function endTermAction(termId: string) {
             attendance: 15, activities: 20, quizzes: 20, performance: 25, finalOutput: 20, lateMultiplier: 50, absentMultiplier: 0
         };
         
+        // FIX: Calculate total meetings for this subject
+        const subjectAttendancesTotal = attendances.filter(a => a.subjectId === subject.id);
+        const uniqueDaysTotal = Array.from(new Set(subjectAttendancesTotal.map(a => a.date.split('T')[0])));
+        const totalClassMeetings = uniqueDaysTotal.length || 1;
+
         for (const enrollment of subjectEnrollments) {
             const studentSubmissions = submissions.filter(s => s.studentId === enrollment.studentId);
             const studentAttendances = attendances.filter(a => a.studentId === enrollment.studentId && a.subjectId === subject.id);
             
             const getCompScore = (taskType: string) => {
                 const tasks = classworks.filter(cw => cw.subjectId === subject.id && cw.type === taskType && cw.status === 'published');
-                if (tasks.length === 0) return 0; // Categories with no tasks start at 0%
+                if (tasks.length === 0) return 0; 
                 let totalEarned = 0, totalPossible = 0;
                 tasks.forEach(t => {
                     const sub = studentSubmissions.find(s => s.classworkId === t.id);
@@ -699,16 +704,20 @@ export async function endTermAction(termId: string) {
             };
 
             const lateVal = subjectWeights.lateMultiplier || 50;
-            const uniqueSessions = Array.from(new Set(attendances.filter(a => a.subjectId === subject.id).map(a => a.sessionId || a.date)));
-            const totalClassSessions = uniqueSessions.length || 1;
+            
+            // FIX: Calculate unique days attended
+            const attendedDaysList = studentAttendances.filter(a => a.status !== 'absent');
+            const uniqueAttendedDays = Array.from(new Set(attendedDaysList.map(a => a.date.split('T')[0])));
+            
+            let attPoints = 0;
+            uniqueAttendedDays.forEach(dayStr => {
+                const recordsForDay = attendedDaysList.filter(a => a.date.startsWith(dayStr));
+                const hasPresent = recordsForDay.some(r => r.status === 'present');
+                if (hasPresent) attPoints += 1;
+                else attPoints += (lateVal / 100);
+            });
 
-            const attPoints = studentAttendances.reduce((acc, a) => {
-                if (a.status === 'present') return acc + 1;
-                if (a.status === 'late') return acc + (lateVal / 100);
-                return acc;
-            }, 0);
-
-            const attendanceScore = (attPoints / totalClassSessions) * 100;
+            const attendanceScore = (attPoints / totalClassMeetings) * 100;
             
             const finalScore = (
                 (attendanceScore * (subjectWeights.attendance / 100)) +

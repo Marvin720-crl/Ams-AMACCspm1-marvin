@@ -66,9 +66,10 @@ export default function SubjectDetailsStudent({
 
       const allAttendances = await getAttendancesAction();
 
+      // FIX: Calculate total distinct days conducted for this subject
       const subjectAttendances = allAttendances.filter(a => a.subjectId === subject.id);
-      const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
-      setTotalSessions(uniqueSessions.length);
+      const uniqueDays = Array.from(new Set(subjectAttendances.map(a => a.date.split('T')[0])));
+      setTotalSessions(uniqueDays.length);
 
       const myAttendances = allAttendances.filter(
         (a) =>
@@ -115,8 +116,9 @@ export default function SubjectDetailsStudent({
   ).length;
 
   const explicitAbsent = attendances.filter(a => a.status === 'absent').length;
-  const attendedSessions = new Set(attendances.filter(a => a.status !== 'absent').map(a => a.sessionId || a.date)).size;
-  const implicitAbsent = Math.max(0, totalSessions - attendedSessions);
+  // Count how many distinct days this student attended
+  const attendedDays = new Set(attendances.filter(a => a.status !== 'absent').map(a => a.date.split('T')[0])).size;
+  const implicitAbsent = Math.max(0, totalSessions - attendedDays);
   const absentCount = implicitAbsent + explicitAbsent;
 
   const attendanceRate = totalSessions === 0

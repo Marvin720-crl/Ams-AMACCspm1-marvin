@@ -74,10 +74,10 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
     setEnrolledStudents(students);
     setAttendances(allAttendances);
 
-    // Calculate total distinct classes conducted for this subject
+    // FIX: Calculate total distinct days conducted for this subject
     const subjectAttendances = allAttendances.filter(a => a.subjectId === subject.id);
-    const uniqueSessions = Array.from(new Set(subjectAttendances.map(a => a.sessionId || a.date)));
-    setTotalSessions(uniqueSessions.length);
+    const uniqueDays = Array.from(new Set(subjectAttendances.map(a => a.date.split('T')[0])));
+    setTotalSessions(uniqueDays.length);
 
     setLoading(false);
 
@@ -99,9 +99,9 @@ export default function SubjectDetails({ subject, onBack }: SubjectDetailsProps)
     const explicitAbsent =
       studentAttendances.filter(a => a.status === 'absent').length;
 
-    // Smart Absent Logic: Classes Conducted - (Present + Late records)
-    const attendedSessions = new Set(studentAttendances.filter(a => a.status !== 'absent').map(a => a.sessionId || a.date)).size;
-    const implicitAbsent = Math.max(0, totalSessions - attendedSessions);
+    // Smart Absent Logic: Total Meetings Conducted - (Present + Late records)
+    const attendedDays = new Set(studentAttendances.filter(a => a.status !== 'absent').map(a => a.date.split('T')[0])).size;
+    const implicitAbsent = Math.max(0, totalSessions - attendedDays);
     
     const absent = implicitAbsent + explicitAbsent;
 
