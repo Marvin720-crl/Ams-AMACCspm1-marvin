@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -12,7 +11,6 @@ import { QRCodeSVG as QRCode } from 'qrcode.react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
-// Standard Functional Barcode Component
 const VisualBarcode = ({ value }: { value: string }) => {
   const bars = value.split('').map((char, i) => {
     const digit = parseInt(char) || 0;
@@ -49,7 +47,6 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
           return;
         }
 
-        // Add to Campus Log
         await addCampusLogAction({
           userId: user.id,
           userName: user.name,
@@ -119,7 +116,10 @@ export default function CampusScanner({ onBack }: CampusScannerProps) {
           </div>
         ) : (
           <div className="w-full max-w-md">
-            <ScannerComponent onScan={handleScan} mode={scanMode === 'entry' ? 'in' : 'out'} />
+            <ScannerComponent 
+              onScan={handleScan} 
+              mode={scanMode === 'entry' ? 'in' : 'out'} 
+            />
           </div>
         )}
       </div>

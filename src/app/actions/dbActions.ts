@@ -1,13 +1,7 @@
-
 'use server'
 
 import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFile, saveChatFile } from '@/lib/db';
 import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog } from '@/utils/storage';
-
-/**
- * IRON WALL SECURITY PROTOCOL v2.0
- * Intelligent File Inspection & Automated Banning
- */
 
 const SECURITY_LIMITS = {
     MAX_TEXT_LENGTH: 50000, 
@@ -142,7 +136,6 @@ export async function approveUserAction(adminId: string, userId: string) {
     }
 }
 
-// SYSTEM ACTIONS
 export async function updateLastSeenAction(userId: string) {
     await checkSecurity(userId);
     const users = await getUsersAction();
@@ -153,7 +146,6 @@ export async function updateLastSeenAction(userId: string) {
     }
 }
 
-// USERS
 export async function getUsersAction(): Promise<User[]> {
   return await readDb('users');
 }
@@ -212,7 +204,6 @@ export async function deleteUserAction(id: string) {
     await writeDb('users', users);
 }
 
-// SUBJECTS
 export async function getSubjectsAction(): Promise<Subject[]> {
   return await readDb('subjects');
 }
@@ -243,7 +234,6 @@ export async function deleteSubjectAction(subjectId: string) {
     await writeDb('subjects', subjects);
 }
 
-// ENROLLMENTS
 export async function getEnrollmentsAction(): Promise<Enrollment[]> {
   return await readDb('enrollments');
 }
@@ -267,7 +257,6 @@ export async function updateEnrollmentAction(id: string, updates: Partial<Enroll
   return null;
 }
 
-// ATTENDANCE
 export async function getAttendancesAction(): Promise<Attendance[]> {
   return await readDb('attendance');
 }
@@ -300,7 +289,6 @@ export async function updateAttendanceAction(id: string, updates: Partial<Attend
   return null;
 }
 
-// FACILITIES
 export async function getLabsAction(): Promise<Lab[]> {
     return await readDb('labs');
 }
@@ -398,7 +386,6 @@ export async function deleteReservationAction(id: string) {
     await writeDb('reservations', res);
 }
 
-// LAB REQUESTS
 export async function getLabRequestsAction(): Promise<LabRequest[]> {
     return await readDb('labrequests');
 }
@@ -422,7 +409,6 @@ export async function updateLabRequestAction(id: string, updates: Partial<LabReq
   return null;
 }
 
-// LIBRARY
 export async function getBooksAction(): Promise<Book[]> {
     return await readDb('books');
 }
@@ -498,7 +484,6 @@ export async function updateBorrowRequestAction(id: string, updates: Partial<Bor
     return null;
 }
 
-// CLASSWORK & SUBMISSIONS
 export async function getClassworksAction(): Promise<Classwork[]> {
     return await readDb('classworks');
 }
@@ -584,7 +569,6 @@ export async function updateSubmissionAction(id: string, updates: Partial<Submis
     return null;
 }
 
-// MATERIALS
 export async function getMaterialsAction(): Promise<Material[]> {
     return await readDb('materials');
 }
@@ -620,7 +604,6 @@ export async function deleteMaterialAction(id: string) {
     return { success: true };
 }
 
-// GRADING & ACADEMIC
 export async function getGradingWeightsAction(): Promise<GradingWeights[]> {
     return await readDb('gradingweights');
 }
@@ -640,7 +623,6 @@ export async function getAcademicRecordsAction(): Promise<AcademicRecord[]> {
     return await readDb('academicrecords');
 }
 
-// TERMS
 export async function getTermsAction(): Promise<Term[]> {
     return await readDb('terms');
 }
@@ -788,7 +770,6 @@ export async function updateTermEnrollmentAction(id: string, status: 'approved' 
     }
 }
 
-// CAMPUS LOGS (GUARD)
 export async function getCampusLogsAction(): Promise<CampusLog[]> {
     return await readDb('campuslogs');
 }
@@ -800,12 +781,11 @@ export async function addCampusLogAction(log: Omit<CampusLog, 'id' | 'timestamp'
         id: `CLOG-${Date.now()}`,
         timestamp: new Date().toISOString()
     };
-    logs.unshift(newLog); // Newest first
+    logs.unshift(newLog); 
     await writeDb('campuslogs', logs);
     return newLog;
 }
 
-// CHAT ACTIONS
 export async function ensureSubjectChatsAction() {
     const [subjects, conversations] = await Promise.all([
         getSubjectsAction(),
@@ -889,7 +869,6 @@ export async function sendMessageAction(message: Omit<ChatMessage, 'id' | 'times
     return newMessage;
 }
 
-// AUDIT LOG
 export async function getAuditLogsAction(): Promise<AuditLog[]> {
     return await readDb('auditlog');
 }
@@ -902,7 +881,6 @@ export async function addAuditLogAction(log: Omit<AuditLog, 'id' | 'timestamp'>)
     return newLog;
 }
 
-// SETTINGS
 export async function getSettingsAction() {
     return await readDb('settings');
 }
