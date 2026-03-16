@@ -661,7 +661,7 @@ export async function endTermAction(termId: string) {
     if (termIndex === -1 || terms[termIndex].status === 'ended') return;
 
     // Phase 1: Compute and Archive Grades
-    const [enrollments, users, subjects, weights, classworks, submissions, attendances, records, conversations, chatmessages] = await Promise.all([
+    const [enrollments, users, subjects, weights, classworks, submissions, attendances, records] = await Promise.all([
         getEnrollmentsAction(),
         getUsersAction(),
         getSubjectsAction(),
@@ -669,9 +669,7 @@ export async function endTermAction(termId: string) {
         getClassworksAction(),
         getSubmissionsAction(),
         getAttendancesAction(),
-        getAcademicRecordsAction(),
-        readDb('conversations'),
-        readDb('chatmessages')
+        getAcademicRecordsAction()
     ]);
 
     const termSubjects = subjects.filter(s => s.termId === termId);
@@ -755,7 +753,7 @@ export async function endTermAction(termId: string) {
     await writeDb('academicrecords', records);
     await writeDb('terms', terms);
 
-    // Phase 3: Total Cleanup (Delete everything related to the term)
+    // Phase 3: Total System Wipe (Wipe Academic Data + All Communication)
     const deletedCwIds = classworks.filter(cw => termSubjectsIds.includes(cw.subjectId)).map(cw => cw.id);
 
     const updatedSubjects = subjects.filter(s => s.termId !== termId);
@@ -765,13 +763,11 @@ export async function endTermAction(termId: string) {
     const updatedAttendances = attendances.filter(a => !termSubjectsIds.includes(a.subjectId));
     const updatedWeights = weights.filter(w => !termSubjectsIds.includes(w.subjectId));
     
-    // Chat & Messages Cleanup
-    const conversationsToDelete = conversations.filter((c: any) => c.subjectId && termSubjectsIds.includes(c.subjectId));
-    const convIdsToDelete = conversationsToDelete.map((c: any) => c.id);
-    const updatedConversations = conversations.filter((c: any) => !(c.subjectId && termSubjectsIds.includes(c.subjectId)));
-    const updatedChatMessages = chatmessages.filter((m: any) => !convIdsToDelete.includes(m.conversationId));
+    // Messaging Wipe - Reset all communication channels for a fresh trimester
+    const updatedConversations: any[] = [];
+    const updatedChatMessages: any[] = [];
 
-    // Fetch and filter others that weren't in the initial Promise.all for safety
+    // Fetch and filter others
     const allMaterials = await getMaterialsAction();
     const updatedMaterials = allMaterials.filter(m => !termSubjectsIds.includes(m.subjectId));
     
@@ -798,8 +794,8 @@ export async function endTermAction(termId: string) {
     await addAuditLogAction({
         userId: 'admin',
         userName: 'System',
-        action: 'TERM_ARCHIVED_AND_CLEANED',
-        details: `Trimester ${terms[termIndex].name} finalized. Records preserved, live data and chats wiped.`
+        action: 'TERM_ARCHIVED_AND_TOTAL_WIPE',
+        details: `Trimester ${terms[termIndex].name} finalized. Records archived. All academic and communication data (DMs/Groups) wiped for fresh start.`
     });
 }
 
