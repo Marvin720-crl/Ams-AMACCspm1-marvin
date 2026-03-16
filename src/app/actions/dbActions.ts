@@ -3,6 +3,8 @@
 
 import { readDb, writeDb, saveProfileImage, saveClassworkFile, saveSubmissionFile, saveChatFile } from '@/lib/db';
 import { User, Subject, Enrollment, Attendance, Lab, Pc, LabRequest, AuditLog, Book, LibraryBorrowing, Room, Reservation, BorrowRequest, Schedule, Classwork, Submission, Term, TermEnrollment, GradingWeights, AcademicRecord, ExamScore, Conversation, ChatMessage, Material, CampusLog } from '@/utils/storage';
+import fs from 'fs/promises';
+import path from 'path';
 
 const SECURITY_LIMITS = {
     MAX_TEXT_LENGTH: 50000, 
@@ -755,6 +757,8 @@ export async function endTermAction(termId: string) {
 
     // Phase 3: Total System Wipe (Wipe Academic Data + All Communication)
     const deletedCwIds = classworks.filter(cw => termSubjectsIds.includes(cw.subjectId)).map(cw => cw.id);
+    const deletedSubmissionsList = submissions.filter(sub => deletedCwIds.includes(sub.classworkId));
+    const deletedSubIds = deletedSubmissionsList.map(s => s.id);
 
     const updatedSubjects = subjects.filter(s => s.termId !== termId);
     const updatedClassworks = classworks.filter(cw => !termSubjectsIds.includes(cw.subjectId));
@@ -769,6 +773,7 @@ export async function endTermAction(termId: string) {
 
     // Fetch and filter others
     const allMaterials = await getMaterialsAction();
+    const deletedMatIds = allMaterials.filter(m => termSubjectsIds.includes(m.subjectId)).map(m => m.id);
     const updatedMaterials = allMaterials.filter(m => !termSubjectsIds.includes(m.subjectId));
     
     const allRequests = await getLabRequestsAction();
@@ -791,11 +796,35 @@ export async function endTermAction(termId: string) {
         writeDb('chatmessages', updatedChatMessages)
     ]);
 
+    // NEW: Physical file system cleanup
+    try {
+        const UPLOADS_BASE = path.join(process.cwd(), 'public', 'uploads');
+        
+        // Cleanup Submissions folders
+        for (const subId of deletedSubIds) {
+            await fs.rm(path.join(UPLOADS_BASE, 'submissions', subId), { recursive: true, force: true }).catch(() => {});
+        }
+        
+        // Cleanup Classwork and Materials folders
+        for (const cwId of deletedCwIds) {
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', cwId), { recursive: true, force: true }).catch(() => {});
+        }
+        for (const matId of deletedMatIds) {
+            await fs.rm(path.join(UPLOADS_BASE, 'classwork', matId), { recursive: true, force: true }).catch(() => {});
+        }
+        
+        // Total Communication Wipe (DMs and Group Chats Assets)
+        await fs.rm(path.join(UPLOADS_BASE, 'chat'), { recursive: true, force: true }).catch(() => {});
+        await fs.mkdir(path.join(UPLOADS_BASE, 'chat'), { recursive: true }).catch(() => {});
+    } catch (fsError) {
+        console.error("FS Cleanup Error during end term:", fsError);
+    }
+
     await addAuditLogAction({
         userId: 'admin',
         userName: 'System',
         action: 'TERM_ARCHIVED_AND_TOTAL_WIPE',
-        details: `Trimester ${terms[termIndex].name} finalized. Records archived. All academic and communication data (DMs/Groups) wiped for fresh start.`
+        details: `Trimester ${terms[termIndex].name} finalized. Records archived. All academic folders and communication assets wiped for fresh start.`
     });
 }
 
