@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -69,11 +70,21 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
 
       const formattedQuizAnswers: QuizAnswer[] = classwork.questions?.map(q => {
         const studentValue = quizAnswers[q.id] || '';
-        const isCorrect = q.type === 'mcq' && q.correctAnswer === studentValue;
+        let earnedPoints = 0;
+
+        if (q.type === 'mcq' || q.type === 'tf') {
+          if (q.correctAnswer === studentValue) earnedPoints = q.points;
+        } else if (q.type === 'identification') {
+          if (q.correctAnswer?.toLowerCase().trim() === studentValue.toLowerCase().trim()) earnedPoints = q.points;
+        } else if (q.type === 'enumeration') {
+          // Manual grading recommended, but we can give hints
+          earnedPoints = 0; 
+        }
+
         return {
           questionId: q.id,
           value: studentValue,
-          earnedPoints: isCorrect ? q.points : 0
+          earnedPoints
         };
       }) || [];
 
@@ -159,7 +170,7 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
                     
                     <h3 className="text-2xl font-black uppercase tracking-tight text-foreground mb-10 leading-tight">{q.text}</h3>
 
-                    {q.type === 'mcq' ? (
+                    {q.type === 'mcq' && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {q.options?.map((opt, optIdx) => (
                           <button
@@ -178,7 +189,53 @@ export default function SubmitWorkDialog({ classwork, onClose, onSubmitted }: Su
                           </button>
                         ))}
                       </div>
-                    ) : (
+                    )}
+
+                    {q.type === 'tf' && (
+                      <div className="flex gap-4">
+                        {['True', 'False'].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => handleQuizAnswer(q.id, opt)}
+                            className={cn(
+                              "flex-1 h-16 rounded-2xl border-2 font-black uppercase text-xs tracking-widest transition-all active:scale-95",
+                              quizAnswers[q.id] === opt
+                                ? "bg-primary text-white border-primary shadow-xl"
+                                : "bg-white border-primary/5 text-muted-foreground hover:border-primary/20"
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.type === 'identification' && (
+                      <div className="space-y-3">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary/40 ml-2">YOUR ANSWER (IDENTIFICATION)</Label>
+                        <Input 
+                          value={quizAnswers[q.id] || ''} 
+                          onChange={e => handleQuizAnswer(q.id, e.target.value)}
+                          className="h-14 rounded-xl border-primary/5 bg-white font-bold px-6"
+                          placeholder="Type your answer here..."
+                        />
+                      </div>
+                    )}
+
+                    {q.type === 'enumeration' && (
+                      <div className="space-y-3">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary/40 ml-2">LIST YOUR ANSWERS (ENUMERATION)</Label>
+                        <Textarea 
+                          value={quizAnswers[q.id] || ''} 
+                          onChange={e => handleQuizAnswer(q.id, e.target.value)}
+                          className="rounded-[2rem] p-8 bg-white border-primary/5 font-medium min-h-[120px]"
+                          placeholder="List items separated by commas..."
+                        />
+                      </div>
+                    )}
+
+                    {q.type === 'explanation' && (
                       <div className="space-y-3">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary/40 ml-2">YOUR EXPLANATION</Label>
                         <Textarea 

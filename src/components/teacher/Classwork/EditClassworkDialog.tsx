@@ -77,7 +77,16 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
   };
 
   const updateQuestion = (id: string, updates: Partial<QuizQuestion>) => {
-    setQuestions(questions.map(q => q.id === id ? { ...q, ...updates } : q));
+    setQuestions(questions.map(q => {
+      if (q.id === id) {
+        const updated = { ...q, ...updates };
+        if (updates.type === 'tf') {
+          updated.options = ['True', 'False'];
+        }
+        return updated;
+      }
+      return q;
+    }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -306,7 +315,7 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
             )}
           </div>
 
-          {type === 'quiz' && (
+          {submissionType === 'quiz' && (
             <div className="space-y-8 pt-8 border-t border-slate-50">
               <div className="flex items-center justify-between">
                 <div>
@@ -336,6 +345,9 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
                           <SelectTrigger className="h-10 rounded-lg border-none bg-white font-bold"><SelectValue /></SelectTrigger>
                           <SelectContent className="rounded-lg">
                             <SelectItem value="mcq" className="font-bold">MCQ</SelectItem>
+                            <SelectItem value="tf" className="font-bold">True or False</SelectItem>
+                            <SelectItem value="identification" className="font-bold">Identification</SelectItem>
+                            <SelectItem value="enumeration" className="font-bold">Enumeration</SelectItem>
                             <SelectItem value="explanation" className="font-bold">Explanation</SelectItem>
                           </SelectContent>
                         </Select>
@@ -369,6 +381,37 @@ export default function EditClassworkDialog({ classwork, onClose, onUpdated }: E
                             </button>
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {q.type === 'tf' && (
+                      <div className="flex gap-4 pt-2">
+                        {['True', 'False'].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => updateQuestion(q.id, { correctAnswer: opt })}
+                            className={cn(
+                              "h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest transition-all",
+                              q.correctAnswer === opt ? "bg-green-500 text-white shadow-lg" : "bg-white text-slate-400 border border-slate-100"
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {(q.type === 'identification' || q.type === 'enumeration') && (
+                      <div className="pt-2 space-y-2">
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-green-600">CORRECT ANSWER / KEYS</Label>
+                        <Input 
+                          value={q.correctAnswer || ''} 
+                          onChange={e => updateQuestion(q.id, { correctAnswer: e.target.value })} 
+                          className="h-10 rounded-lg border-2 border-green-100 bg-white font-bold" 
+                          placeholder={q.type === 'identification' ? "Expected Answer" : "Key items separated by commas"} 
+                        />
+                        {q.type === 'enumeration' && <p className="text-[8px] font-bold text-slate-400 uppercase">Note: Para sa enumeration, paghiwalayin ang mga tamang sagot gamit ang comma (,).</p>}
                       </div>
                     )}
                   </div>

@@ -198,7 +198,7 @@ export interface BorrowRequest {
 export interface QuizQuestion {
   id: string;
   text: string;
-  type: 'mcq' | 'explanation';
+  type: 'mcq' | 'tf' | 'identification' | 'enumeration' | 'explanation';
   options?: string[];
   correctAnswer?: string;
   points: number;
