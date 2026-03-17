@@ -101,10 +101,10 @@ export default function Classwork() {
                 return (
                     <Card 
                         key={subject.id} 
-                        className="cursor-pointer hover:shadow-2xl transition-all duration-300 relative border-primary/5 hover:border-primary/20 hover:-translate-y-1 bg-white rounded-[2rem] overflow-hidden group"
+                        className="cursor-pointer hover:shadow-2xl transition-all duration-300 relative border-primary/5 hover:border-primary/20 hover:-translate-y-1 bg-white rounded-[2rem] group"
                         onClick={() => setSelectedSubject(subject)}
                     >
-                        <div className="h-2 bg-primary" />
+                        <div className="h-2 bg-primary rounded-t-[2rem]" />
                         {pendingCount > 0 && (
                             <div className="absolute -top-3 -right-3 z-20">
                                 <span className="relative flex h-8 w-8">

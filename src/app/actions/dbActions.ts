@@ -597,7 +597,7 @@ export async function deleteClassworkAction(id: string) {
     await writeDb('classworks', classworks);
     
     let submissions = await readDb('submissions');
-    submissions = submissions.filter((s: any) => s.classworkId === id);
+    submissions = submissions.filter((s: any) => s.classworkId !== id);
     await writeDb('submissions', submissions);
     return { success: true };
 }
