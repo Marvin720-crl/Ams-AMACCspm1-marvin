@@ -73,10 +73,10 @@ export default function Classwork() {
             {subjects.map(subject => (
                 <Card 
                     key={subject.id} 
-                    className="cursor-pointer hover:shadow-2xl transition-all hover:-translate-y-1 rounded-[2rem] border-primary/5 bg-white overflow-hidden group"
+                    className="cursor-pointer hover:shadow-2xl transition-all hover:-translate-y-1 rounded-[2rem] border-primary/5 bg-white relative group"
                     onClick={() => setSelectedSubject(subject)}
                 >
-                    <div className="h-2 bg-primary" />
+                    <div className="h-2 bg-primary rounded-t-[2rem]" />
                     <CardContent className="p-8">
                         <h3 className="font-black text-xl text-primary leading-tight uppercase group-hover:text-primary/80 transition-colors mb-2">{subject.name}</h3>
                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
